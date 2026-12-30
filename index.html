@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <!-- iPhone 노치/홈바 대응 및 확대 방지 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="브루 로그" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <title>브루 로그 · BrewLog</title>
+
+  <!-- 인라인 SVG 커피 드리퍼 앱 아이콘 (iPhone apple-touch-icon & favicon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23B4693E'/%3E%3Cpath d='M42 54h96l-34 52v18H76v-18L42 54z' fill='%23FAF7F2'/%3E%3Crect x='58' y='128' width='64' height='10' rx='5' fill='%23FAF7F2'/%3E%3Ccircle cx='90' cy='148' r='5' fill='%23FAF7F2' opacity='0.85'/%3E%3Cpath d='M78 40c0-6 6-10 6-14M90 42c0-7 6-11 6-16M102 40c0-6 6-10 6-14' stroke='%23FAF7F2' stroke-width='5' stroke-linecap='round' fill='none' opacity='0.85'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23B4693E'/%3E%3Cpath d='M42 54h96l-34 52v18H76v-18L42 54z' fill='%23FAF7F2'/%3E%3Crect x='58' y='128' width='64' height='10' rx='5' fill='%23FAF7F2'/%3E%3Ccircle cx='90' cy='148' r='5' fill='%23FAF7F2' opacity='0.85'/%3E%3Cpath d='M78 40c0-6 6-10 6-14M90 42c0-7 6-11 6-16M102 40c0-6 6-10 6-14' stroke='%23FAF7F2' stroke-width='5' stroke-linecap='round' fill='none' opacity='0.85'/%3E%3C/svg%3E" />
+
+  <!-- 인라인 Web App Manifest (data URI) -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%EB%B8%8C%EB%A3%A8%20%EB%A1%9C%EA%B7%B8%20%C2%B7%20BrewLog%22%2C%22short_name%22%3A%22%EB%B8%8C%EB%A3%A8%20%EB%A1%9C%EA%B7%B8%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FAF7F2%22%2C%22theme_color%22%3A%22%23FAF7F2%22%2C%22orientation%22%3A%22portrait%22%7D" />
+
+  <!-- Pretendard 웹폰트 & Tailwind CSS CDN -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            surface: '#FFFFFF',
+            espresso: '#1F1B18',
+            muted: '#6E655D',
+            amberc: '#B4693E',
+            'amberc-dark': '#96532D',
+            sage: '#2F6F5E',
+            warn: '#B84233',
+            line: '#EAE3DA'
+          },
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --card: #FFFFFF;
+      --text: #1F1B18;
+      --muted: #6E655D;
+      --accent: #B4693E;
+      --sage: #2F6F5E;
+      --warn: #B84233;
+      --border: #EAE3DA;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #EFEAE2;
+      color: var(--text);
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 데스크톱에서는 깔끔한 아이폰 앱 프레임 느낌으로 중앙 정렬 */
+    .app-shell {
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background-color: var(--bg);
+      position: relative;
+      box-shadow: 0 0 40px rgba(31, 27, 24, 0.08);
+    }
+
+    /* 상단 헤더 safe-area 대응 */
+    .safe-top {
+      padding-top: max(env(safe-area-inset-top), 10px);
+    }
+
+    /* 하단 탭 바 safe-area 대응 */
+    .safe-bottom {
+      padding-bottom: max(env(safe-area-inset-bottom), 10px);
+    }
+
+    .main-scroll {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+
+    /* 최소 44px 터치 타깃 보장 */
+    .touch-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    /* 가로 스크롤 숨김 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 슬라이드업 바텀 시트 애니메이션 */
+    @keyframes sheetUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter {
+      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Range Slider 커스텀 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #E4DAD0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #B4693E;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(31, 27, 24, 0.22);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 상단 앱 헤더 -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-line safe-top px-4 pb-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amberc flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5 text-cream" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 5h18l-6.5 9.5V19h-5v-4.5L3 5z"/>
+            <path d="M7 22h10"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-[17px] font-bold tracking-tight leading-tight text-espresso">브루 로그 <span class="text-xs font-medium text-muted">BrewLog</span></h1>
+          <p id="syncStatus" class="text-[11px] text-muted leading-tight">로컬 저장됨</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="recordCountBadge" class="text-xs font-semibold tabular px-2.5 py-1 rounded-full bg-white border border-line text-muted">0건</span>
+      </div>
+    </header>
+
+    <!-- 메인 뷰 영역 -->
+    <main class="main-scroll px-4 pt-3">
+      <!-- ==================== 탭 1: 기록하기 ==================== -->
+      <section id="tab-record" class="space-y-3.5">
+        <!-- 상단 모드 바 -->
+        <div class="flex items-center justify-between gap-2 bg-white border border-line rounded-2xl px-3 py-2 shadow-sm">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="formModeBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amberc/12 text-amberc whitespace-nowrap">새 기록 작성</span>
+            <button type="button" id="cancelEditBtn" class="hidden text-xs font-semibold text-warn px-2 py-1 rounded-lg hover:bg-warn/10 touch-target">취소</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="favToggleBtn" aria-label="즐겨찾기" class="touch-target w-11 h-11 rounded-xl border border-line flex items-center justify-center text-muted transition-colors">
+              <svg id="favIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </button>
+            <button type="button" id="decafToggleBtn" class="touch-target px-3 rounded-xl border border-line text-xs font-bold text-muted bg-cream/60 transition-all whitespace-nowrap">
+              일반 원두
+            </button>
+          </div>
+        </div>
+
+        <!-- 섹션 1: 기본 정보 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-espresso flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-amberc"></span>기본 정보
+          </h2>
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">추출 일시</label>
+              <input id="brewDate" type="datetime-local" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm text-espresso tabular focus:outline-none focus:border-amberc" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">원두 이름</label>
+              <input id="beanName" type="text" placeholder="예: 할로 베리티 G1 워시드" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm text-espresso focus:outline-none focus:border-amberc" />
+              <div id="beanSuggestions" class="flex gap-1.5 overflow-x-auto no-scrollbar mt-2 pb-0.5"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">로스터리 / 공법</label>
+              <input id="beanProcess" type="text" placeholder="예: 워시드, 내추럴, 마운틴 워터, EA 디카페인" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm text-espresso focus:outline-none focus:border-amberc" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">음용 방식</label>
+              <div class="grid grid-cols-3 gap-2" id="drinkTypeGroup">
+                <button type="button" data-drink="아이스" class="drink-chip touch-target rounded-xl border text-xs font-bold transition-all">아이스</button>
+                <button type="button" data-drink="핫" class="drink-chip touch-target rounded-xl border text-xs font-bold transition-all">핫</button>
+                <button type="button" data-drink="아이스(텀블러 분할)" class="drink-chip touch-target rounded-xl border text-xs font-bold transition-all leading-tight px-1">아이스<br/><span class="text-[10px] font-medium">텀블러 분할</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 섹션 2: 기물 & 세팅 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-3.5">
+          <h2 class="text-sm font-bold text-espresso flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-amberc"></span>기물 &amp; 세팅
+          </h2>
+
+          <!-- 드리퍼 선택 -->
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">드리퍼</label>
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <button type="button" data-dripper="하리오 V60" class="quick-dripper touch-target rounded-xl border text-xs font-bold transition-all">V60</button>
+              <button type="button" data-dripper="하리오 V60 네오(Neo)" class="quick-dripper touch-target rounded-xl border text-xs font-bold transition-all">V60 네오</button>
+              <button type="button" data-dripper="오레아 베이비오(Orea BabyO)" class="quick-dripper touch-target rounded-xl border text-xs font-bold transition-all">오레아 베이비오</button>
+            </div>
+            <div class="flex gap-2">
+              <select id="dripperSelect" class="flex-1 touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm text-espresso focus:outline-none focus:border-amberc"></select>
+              <button type="button" id="addDripperBtn" class="touch-target px-3 rounded-xl border border-line bg-cream/70 text-xs font-bold text-espresso whitespace-nowrap">+ 직접 추가</button>
+            </div>
+            <!-- 오레아 베이비오 전용 레귤레이터 서브 옵션 -->
+            <div id="regulatorBox" class="hidden mt-2.5 p-2.5 rounded-xl bg-cream border border-line">
+              <label class="block text-[11px] font-bold text-muted mb-1.5">오레아 베이비오 레귤레이터</label>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-reg="제거" class="reg-chip touch-target rounded-lg border text-xs font-bold">제거</button>
+                <button type="button" data-reg="2mm" class="reg-chip touch-target rounded-lg border text-xs font-bold">2mm</button>
+                <button type="button" data-reg="4mm" class="reg-chip touch-target rounded-lg border text-xs font-bold">4mm</button>
+                <button type="button" data-reg="기타" class="reg-chip touch-target rounded-lg border text-xs font-bold">기타</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 필터 선택 -->
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">필터 (선택)</label>
+            <div class="flex flex-wrap gap-1.5" id="filterChips">
+              <button type="button" data-filter="하리오" class="filter-chip touch-target px-3 rounded-xl border text-xs font-semibold">하리오</button>
+              <button type="button" data-filter="오리가미" class="filter-chip touch-target px-3 rounded-xl border text-xs font-semibold">오리가미</button>
+              <button type="button" data-filter="웨이브" class="filter-chip touch-target px-3 rounded-xl border text-xs font-semibold">웨이브</button>
+              <button type="button" data-filter="아바카" class="filter-chip touch-target px-3 rounded-xl border text-xs font-semibold">아바카</button>
+              <button type="button" data-filter="얇은 필터" class="filter-chip touch-target px-3 rounded-xl border text-xs font-semibold">얇은 필터</button>
+              <button type="button" data-filter="시바리스트" class="filter-chip touch-target px-3 rounded-xl border text-xs font-semibold">시바리스트</button>
+            </div>
+            <input id="filterCustom" type="text" placeholder="직접 입력 (선택)" class="mt-2 w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-xs text-espresso focus:outline-none focus:border-amberc" />
+          </div>
+
+          <!-- 그라인더 & 분쇄도 -->
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">그라인더</label>
+            <div class="grid grid-cols-5 gap-2">
+              <button type="button" data-grinder="펠로우 오드2" class="grinder-chip col-span-2 touch-target rounded-xl border text-xs font-bold">펠로우 오드2</button>
+              <button type="button" data-grinder="코만단테 C40" class="grinder-chip col-span-2 touch-target rounded-xl border text-xs font-bold">코만단테 C40</button>
+              <button type="button" data-grinder="직접 입력" class="grinder-chip col-span-1 touch-target rounded-xl border text-[11px] font-semibold">기타</button>
+            </div>
+
+            <!-- 오드2 분쇄도 컨트롤 -->
+            <div id="ode2Controls" class="mt-2.5 p-3 rounded-xl bg-cream border border-line space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-muted">오드2 다이얼 (1/3칸 단위)</span>
+                <button type="button" id="slowFeedBtn" class="touch-target px-3 rounded-xl border text-xs font-bold transition-all">슬로우 피딩</button>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <button type="button" id="odeMinusBtn" class="touch-target w-12 h-12 rounded-xl bg-white border border-line text-xl font-bold text-espresso active:scale-95">-</button>
+                <div class="text-center">
+                  <div id="odeValueDisplay" class="text-2xl font-extrabold tabular text-espresso">6</div>
+                  <div class="text-[11px] text-muted">클릭</div>
+                </div>
+                <button type="button" id="odePlusBtn" class="touch-target w-12 h-12 rounded-xl bg-white border border-line text-xl font-bold text-espresso active:scale-95">+</button>
+              </div>
+            </div>
+
+            <!-- 코만단테 C40 분쇄도 컨트롤 -->
+            <div id="c40Controls" class="hidden mt-2.5 p-3 rounded-xl bg-cream border border-line space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-muted">C40 클릭 수 (1~45)</span>
+                <button type="button" id="redClixBtn" class="touch-target px-3 rounded-xl border text-xs font-bold transition-all">Red Clix</button>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <button type="button" id="c40MinusBtn" class="touch-target w-12 h-12 rounded-xl bg-white border border-line text-xl font-bold text-espresso active:scale-95">-</button>
+                <div class="text-center">
+                  <div id="c40ValueDisplay" class="text-2xl font-extrabold tabular text-espresso">22</div>
+                  <div class="text-[11px] text-muted">클릭</div>
+                </div>
+                <button type="button" id="c40PlusBtn" class="touch-target w-12 h-12 rounded-xl bg-white border border-line text-xl font-bold text-espresso active:scale-95">+</button>
+              </div>
+            </div>
+
+            <!-- 기타 그라인더 직접 입력 -->
+            <div id="customGrinderControls" class="hidden mt-2.5 grid grid-cols-2 gap-2">
+              <input id="customGrinderName" type="text" placeholder="그라인더명" class="touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm" />
+              <input id="customGrinderSetting" type="text" placeholder="분쇄도 (예: 600μm)" class="touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm" />
+            </div>
+          </div>
+
+          <!-- 물 & 온도 -->
+          <div class="grid grid-cols-1 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1.5">물 종류</label>
+              <div class="flex gap-1.5">
+                <button type="button" data-water="평창수" class="water-chip touch-target flex-1 rounded-xl border text-xs font-bold">평창수</button>
+                <button type="button" data-water="직수/정수" class="water-chip touch-target flex-1 rounded-xl border text-xs font-bold">직수/정수</button>
+                <button type="button" data-water="기타" class="water-chip touch-target flex-1 rounded-xl border text-xs font-bold">기타 입력</button>
+              </div>
+              <input id="waterCustom" type="text" placeholder="물 이름 입력" class="hidden mt-2 w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-xs" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-muted">추출 온도 (°C)</label>
+                <div class="flex gap-1">
+                  <button type="button" data-temp="90" class="temp-quick px-2.5 py-1 rounded-lg border border-line bg-cream text-[11px] font-bold tabular">90°C</button>
+                  <button type="button" data-temp="93" class="temp-quick px-2.5 py-1 rounded-lg border border-line bg-cream text-[11px] font-bold tabular">93°C</button>
+                  <button type="button" data-temp="95" class="temp-quick px-2.5 py-1 rounded-lg border border-line bg-cream text-[11px] font-bold tabular">95°C</button>
+                  <button type="button" data-temp="96" class="temp-quick px-2.5 py-1 rounded-lg border border-line bg-cream text-[11px] font-bold tabular">96°C</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="tempMinusBtn" class="touch-target w-12 h-11 rounded-xl border border-line bg-cream text-lg font-bold">-</button>
+                <input id="waterTemp" type="number" step="0.5" value="95" class="flex-1 touch-target text-center rounded-xl border border-line bg-cream/40 text-lg font-extrabold tabular text-espresso" />
+                <button type="button" id="tempPlusBtn" class="touch-target w-12 h-11 rounded-xl border border-line bg-cream text-lg font-bold">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 섹션 3: 레시피 & 푸어링 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso flex items-center gap-1.5">
+              <span class="w-1.5 h-4 rounded-full bg-amberc"></span>레시피 &amp; 푸어링
+            </h2>
+            <label class="flex items-center gap-1.5 text-[11px] font-semibold text-muted cursor-pointer">
+              <input id="syncWaterToggle" type="checkbox" checked class="accent-amberc w-4 h-4 rounded" />
+              푸어 합계 자동 연동
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">원두량 (g)</label>
+              <input id="doseG" type="number" step="0.1" value="20" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-base font-bold tabular" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">추출수 (g)</label>
+              <input id="brewWaterG" type="number" step="1" value="180" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-base font-bold tabular" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">서버 얼음 (g)</label>
+              <input id="iceG" type="number" step="1" value="110" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-base font-bold tabular" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">사후 가수/바이패스 (g)</label>
+              <input id="bypassG" type="number" step="1" value="0" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-base font-bold tabular" />
+            </div>
+          </div>
+
+          <!-- 텀블러 분할 서빙 큰얼음 -->
+          <div id="servingIceBox" class="hidden">
+            <label class="block text-xs font-semibold text-muted mb-1">서빙 추가 얼음 (g · 텀블러 분할)</label>
+            <input id="servingIceG" type="number" step="1" value="0" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-base font-bold tabular" />
+          </div>
+
+          <!-- 푸어링 타임라인 프리셋 -->
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">푸어링 프리셋</label>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              <button type="button" data-preset="40-60-40-40" class="pour-preset touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold whitespace-nowrap tabular">40-60-40-40 (180g)</button>
+              <button type="button" data-preset="45-55-50-40" class="pour-preset touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold whitespace-nowrap tabular">45-55-50-40 (190g)</button>
+              <button type="button" data-preset="30-70-50" class="pour-preset touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold whitespace-nowrap tabular">30-70-50 (150g)</button>
+              <button type="button" data-preset="50-90-60" class="pour-preset touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold whitespace-nowrap tabular">50-90-60 (200g)</button>
+            </div>
+          </div>
+
+          <!-- 푸어링 단계 빌더 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-muted">푸어링 타임라인</span>
+              <span id="pourSumLabel" class="text-xs font-bold text-amberc tabular">합계 180g</span>
+            </div>
+            <div id="pourStepsList" class="space-y-2"></div>
+            <button type="button" id="addPourStepBtn" class="w-full touch-target rounded-xl border border-dashed border-amberc/50 text-xs font-bold text-amberc bg-amberc/5 hover:bg-amberc/10 transition-colors">
+              + 푸어 단계 추가
+            </button>
+          </div>
+
+          <!-- 추출 완료 시간 -->
+          <div class="pt-1 border-t border-line">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-muted">추출 완료 시간</label>
+              <button type="button" id="goTimerBtn" class="text-xs font-bold text-amberc px-2.5 py-1 rounded-lg bg-amberc/10">타이머에서 재기 →</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex items-center gap-1.5">
+                <input id="timeMin" type="number" min="0" max="20" value="1" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-center text-base font-bold tabular" />
+                <span class="text-xs font-semibold text-muted">분</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="timeSec" type="number" min="0" max="59" value="45" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-center text-base font-bold tabular" />
+                <span class="text-xs font-semibold text-muted">초</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 섹션 4: TDS · 수율(EY%) 실시간 계산기 -->
+        <div class="bg-white border-2 border-amberc/30 rounded-2xl p-4 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso flex items-center gap-1.5">
+              <span class="w-1.5 h-4 rounded-full bg-sage"></span>TDS · 수율(EY%) 계산기
+            </h2>
+            <span id="targetSpecBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream border border-line text-muted">목표 1.25~1.35%</span>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-muted">최종 음료 무게 (g)</label>
+                <button type="button" id="autoWeightBtn" class="text-[11px] font-bold text-amberc px-2 py-1 rounded-lg bg-amberc/10">예상 무게 자동채우기</button>
+              </div>
+              <input id="beverageWeightG" type="number" step="0.5" placeholder="예: 250" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-base font-bold tabular" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-muted mb-1">TDS (%) — 미측정 시 비워두기</label>
+              <div class="flex items-center gap-2">
+                <button type="button" id="tdsMinusBtn" class="touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold tabular">-0.01</button>
+                <input id="tdsInput" type="number" step="0.01" placeholder="예: 1.32" class="flex-1 touch-target px-3 rounded-xl border border-line bg-cream/40 text-center text-lg font-extrabold tabular text-espresso" />
+                <button type="button" id="tdsPlusBtn" class="touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold tabular">+0.01</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 실시간 계산 결과 박스 -->
+          <div class="rounded-2xl bg-cream border border-line p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-semibold text-muted">추출 수율 (EY%)</div>
+                <div id="eyDisplay" class="text-3xl font-extrabold tabular text-espresso leading-tight">—</div>
+              </div>
+              <div class="text-right">
+                <div id="extractionStatusBadge" class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-line text-muted">TDS 미측정</div>
+                <div id="ratioDisplay" class="text-[11px] font-semibold text-muted tabular mt-1.5">추출 1:9.0 · 총 1:14.5</div>
+              </div>
+            </div>
+            <div id="eyFormulaText" class="text-[11px] text-muted tabular pt-2 border-t border-line/80">
+              공식: (최종 음료 무게 × TDS%) ÷ 원두량
+            </div>
+          </div>
+
+          <!-- 사후 바이패스(가수) 시뮬레이터 -->
+          <div class="rounded-2xl bg-[#F4F8F6] border border-sage/20 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sage">사후 바이패스(가수) 시뮬레이터</span>
+              <span id="simAddedLabel" class="text-xs font-extrabold tabular text-sage">+0g</span>
+            </div>
+            <input id="simBypassSlider" type="range" min="0" max="100" step="5" value="0" />
+            <div class="flex items-center justify-between text-xs tabular">
+              <span class="text-muted">예상 무게 <strong id="simWeight" class="text-espresso">—</strong></span>
+              <span class="text-muted">예상 TDS <strong id="simTds" class="text-sage">—</strong></span>
+            </div>
+            <button type="button" id="applySimBypassBtn" class="w-full touch-target rounded-xl bg-sage text-white text-xs font-bold active:scale-[0.99] transition-transform">
+              이 가수량 적용하기
+            </button>
+          </div>
+        </div>
+
+        <!-- 섹션 5: 맛 후기 & 평가 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-espresso flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-amberc"></span>맛 후기 &amp; 평가
+          </h2>
+
+          <!-- 별점 (0.5 단위) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-muted">별점 평가</label>
+              <span id="ratingDisplay" class="text-xs font-bold tabular text-amberc">미평가</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div id="starRatingRow" class="flex items-center gap-1"></div>
+              <button type="button" id="clearRatingBtn" class="ml-auto text-[11px] font-semibold text-muted px-2 py-1 rounded-lg border border-line">초기화</button>
+            </div>
+          </div>
+
+          <!-- 향미/맛 태그 -->
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1.5">향미 / 맛 태그 (다중 선택)</label>
+            <div id="flavorTagsWrap" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- 후기 & 다음 조정 메모 -->
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">상세 맛 후기 / 메모</label>
+            <textarea id="tastingNotes" rows="3" placeholder="첫 모금, 식었을 때 변화, 단맛 여운, 미분/유속 느낌 등을 적어보세요." class="w-full p-3 rounded-xl border border-line bg-cream/40 text-sm text-espresso focus:outline-none focus:border-amberc"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-muted mb-1">다음 추출 조정 메모 (1변수)</label>
+            <input id="nextAdjustNote" type="text" placeholder="예: 6클릭 유지, 온도만 96°C로 올려보기" class="w-full touch-target px-3 rounded-xl border border-line bg-cream/40 text-sm text-espresso focus:outline-none focus:border-amberc" />
+          </div>
+        </div>
+
+        <!-- 저장 버튼 -->
+        <button type="button" id="saveRecordBtn" class="w-full touch-target h-13 py-3.5 rounded-2xl bg-amberc hover:bg-amberc-dark text-white text-base font-bold shadow-md active:scale-[0.99] transition-all">
+          기록 저장하기
+        </button>
+      </section>
+
+      <!-- ==================== 탭 2: 히스토리 ==================== -->
+      <section id="tab-history" class="hidden space-y-3">
+        <!-- 검색 & 정렬 -->
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input id="historySearch" type="search" placeholder="원두명, 메모, 태그 검색" class="w-full touch-target pl-9 pr-3 rounded-xl border border-line bg-white text-sm focus:outline-none focus:border-amberc" />
+          </div>
+          <select id="historySort" class="touch-target px-2.5 rounded-xl border border-line bg-white text-xs font-bold text-espresso focus:outline-none focus:border-amberc">
+            <option value="latest">최신순</option>
+            <option value="rating">별점순</option>
+            <option value="tds">TDS 높은순</option>
+            <option value="ey">수율 높은순</option>
+          </select>
+        </div>
+
+        <!-- 가로 스크롤 필터 칩 -->
+        <div id="historyFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- 히스토리 카드 리스트 -->
+        <div id="historyList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== 탭 3: 타이머 ==================== -->
+      <section id="tab-timer" class="hidden space-y-3.5">
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-amberc uppercase tracking-wide">라이브 추출 타이머</span>
+              <h2 id="timerRecipeTitle" class="text-sm font-bold text-espresso mt-0.5 truncate max-w-[230px]">현재 레시피 불러옴</h2>
+            </div>
+            <button type="button" id="timerSoundBtn" class="touch-target px-3 rounded-xl border border-line bg-cream text-xs font-bold text-espresso">
+              알림음 ON
+            </button>
+          </div>
+
+          <!-- 큼직한 스톱워치 -->
+          <div class="rounded-2xl bg-cream border border-line py-6 px-4 text-center">
+            <div id="timerDisplay" class="text-5xl font-extrabold tabular tracking-tight text-espresso">00:00.0</div>
+            <div id="timerCurrentStage" class="text-sm font-bold text-amberc mt-2">준비됨 · 시작 버튼을 눌러주세요</div>
+            <div id="timerNextStage" class="text-xs text-muted mt-1 tabular">다음 단계 대기 중</div>
+
+            <!-- 누적 물량 프로그레스 바 -->
+            <div class="mt-4 space-y-1">
+              <div class="flex justify-between text-[11px] font-semibold text-muted tabular">
+                <span id="timerWaterNow">목표 누적 0g</span>
+                <span id="timerWaterTotal">총 180g</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-line overflow-hidden">
+                <div id="timerProgressBar" class="h-full bg-amberc rounded-full transition-all duration-150" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 타이머 컨트롤 -->
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="timerResetBtn" class="touch-target rounded-xl border border-line bg-cream text-sm font-bold text-muted">초기화</button>
+            <button type="button" id="timerStartPauseBtn" class="col-span-2 touch-target rounded-xl bg-amberc text-white text-sm font-bold shadow-sm">시작</button>
+          </div>
+
+          <button type="button" id="timerApplyToRecordBtn" class="w-full touch-target rounded-xl bg-sage text-white text-sm font-bold">
+            추출 완료 · 시간 기록에 넣기
+          </button>
+        </div>
+
+        <!-- 단계별 타임라인 카드 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-2">
+          <h3 class="text-xs font-bold text-muted">푸어링 단계 안내</h3>
+          <div id="timerStepsList" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 탭 4: 분석 & 설정 ==================== -->
+      <section id="tab-analysis" class="hidden space-y-3.5">
+        <!-- 요약 KPI 4개 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-muted">총 기록 수</div>
+            <div id="kpiTotalCount" class="text-2xl font-extrabold tabular text-espresso mt-0.5">0</div>
+          </div>
+          <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-muted">최다 사용 드리퍼</div>
+            <div id="kpiTopDripper" class="text-sm font-extrabold text-espresso mt-1.5 truncate">—</div>
+          </div>
+          <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-muted">평균 TDS (측정 건)</div>
+            <div id="kpiAvgTds" class="text-2xl font-extrabold tabular text-amberc mt-0.5">—</div>
+          </div>
+          <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[11px] font-semibold text-muted">평균 수율 (EY%)</div>
+            <div id="kpiAvgEy" class="text-2xl font-extrabold tabular text-sage mt-0.5">—</div>
+          </div>
+        </div>
+
+        <!-- 미니 브루잉 컨트롤 차트 (SVG 산점도) -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso">브루잉 컨트롤 차트</h2>
+            <div class="flex items-center gap-2 text-[10px] font-semibold text-muted">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amberc inline-block"></i>일반</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-sage inline-block"></i>디카페인</span>
+            </div>
+          </div>
+          <div class="relative">
+            <svg id="brewingChart" viewBox="0 0 360 230" class="w-full h-auto bg-cream/60 rounded-xl border border-line"></svg>
+            <div id="chartTooltip" class="hidden mt-2 p-2.5 rounded-xl bg-espresso text-cream text-xs"></div>
+          </div>
+        </div>
+
+        <!-- 원두별 평균/최고 기록 요약 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-2.5">
+          <h2 class="text-sm font-bold text-espresso">원두별 요약</h2>
+          <div id="beanSummaryList" class="space-y-2"></div>
+        </div>
+
+        <!-- 아이폰 홈 화면 추가 가이드 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-2.5">
+          <h2 class="text-sm font-bold text-espresso">아이폰 홈 화면에 추가하는 법</h2>
+          <ol class="text-xs text-muted space-y-2 leading-relaxed">
+            <li class="flex gap-2">
+              <span class="w-5 h-5 rounded-full bg-amberc/15 text-amberc font-bold flex items-center justify-center shrink-0">1</span>
+              <span>Safari 하단의 <strong class="text-espresso">공유 버튼</strong>(네모 위 화살표)을 탭합니다.</span>
+            </li>
+            <li class="flex gap-2">
+              <span class="w-5 h-5 rounded-full bg-amberc/15 text-amberc font-bold flex items-center justify-center shrink-0">2</span>
+              <span>메뉴를 내려 <strong class="text-espresso">'홈 화면에 추가'</strong>를 선택합니다.</span>
+            </li>
+            <li class="flex gap-2">
+              <span class="w-5 h-5 rounded-full bg-amberc/15 text-amberc font-bold flex items-center justify-center shrink-0">3</span>
+              <span>오른쪽 상단 <strong class="text-espresso">'추가'</strong>를 누르면 앱처럼 바로 실행됩니다.</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- 데이터 백업 / 복원 / 초기화 -->
+        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-espresso">데이터 백업 &amp; 관리</h2>
+            <span id="cloudStatusLabel" class="text-[11px] font-semibold text-muted">오프라인/로컬 모드</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="exportJsonBtn" class="touch-target rounded-xl border border-line bg-cream text-xs font-bold text-espresso">JSON 내보내기</button>
+            <label class="touch-target rounded-xl border border-line bg-cream text-xs font-bold text-espresso flex items-center justify-center cursor-pointer">
+              JSON 가져오기
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button type="button" id="exportCsvBtn" class="touch-target rounded-xl border border-line bg-cream text-xs font-bold text-espresso">CSV 내보내기(엑셀)</button>
+            <button type="button" id="resetDataBtn" class="touch-target rounded-xl border border-warn/30 bg-warn/5 text-xs font-bold text-warn">기본 데이터 복구</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 하단 고정 반투명 탭 바 -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-white/85 backdrop-blur-lg border-t border-line safe-bottom px-2 pt-1.5">
+      <div class="grid grid-cols-4 gap-1">
+        <button type="button" data-tab="record" class="nav-btn touch-target flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-amberc">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="text-[10px] font-bold">기록</span>
+        </button>
+        <button type="button" data-tab="history" class="nav-btn touch-target flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-muted">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span class="text-[10px] font-bold">히스토리</span>
+        </button>
+        <button type="button" data-tab="timer" class="nav-btn touch-target flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-muted">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
+          <span class="text-[10px] font-bold">타이머</span>
+        </button>
+        <button type="button" data-tab="analysis" class="nav-btn touch-target flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-muted">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 2 5-6"/></svg>
+          <span class="text-[10px] font-bold">분석</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 히스토리 상세 바텀 시트 모달 -->
+    <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-espresso/45 backdrop-blur-[2px]">
+      <div class="w-full max-w-[480px] max-h-[88dvh] bg-cream rounded-t-3xl border-t border-line shadow-2xl flex flex-col sheet-enter overflow-hidden">
+        <div class="flex items-center justify-between px-5 pt-4 pb-3 border-b border-line bg-white">
+          <div class="min-w-0">
+            <div id="detailDate" class="text-[11px] font-semibold text-muted tabular"></div>
+            <h3 id="detailTitle" class="text-base font-extrabold text-espresso truncate"></h3>
+          </div>
+          <button type="button" id="closeDetailBtn" class="touch-target w-10 h-10 rounded-full bg-cream flex items-center justify-center text-espresso font-bold">✕</button>
+        </div>
+        <div id="detailBody" class="p-4 overflow-y-auto space-y-3.5 flex-1"></div>
+        <div class="p-3 bg-white border-t border-line safe-bottom grid grid-cols-4 gap-1.5">
+          <button type="button" id="detailCloneBtn" class="col-span-2 touch-target rounded-xl bg-amberc text-white text-xs font-bold">레시피 복제(새로 내리기)</button>
+          <button type="button" id="detailEditBtn" class="touch-target rounded-xl border border-line bg-cream text-xs font-bold text-espresso">수정</button>
+          <button type="button" id="detailTimerBtn" class="touch-target rounded-xl border border-sage/30 bg-[#F4F8F6] text-xs font-bold text-sage">타이머</button>
+          <button type="button" id="detailDeleteBtn" class="col-span-4 touch-target rounded-xl border border-warn/25 bg-warn/5 text-xs font-bold text-warn">기록 삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 커스텀 확인/입력 모달 (alert/confirm 대체) -->
+    <div id="dialogModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-espresso/50 p-4">
+      <div class="w-full max-w-[340px] bg-white rounded-2xl p-4 shadow-xl space-y-3 border border-line">
+        <h3 id="dialogTitle" class="text-sm font-extrabold text-espresso"></h3>
+        <p id="dialogMessage" class="text-xs text-muted leading-relaxed"></p>
+        <input id="dialogInput" type="text" class="hidden w-full touch-target px-3 rounded-xl border border-line bg-cream/50 text-sm" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="dialogCancelBtn" class="touch-target px-4 rounded-xl border border-line text-xs font-bold text-muted">취소</button>
+          <button type="button" id="dialogConfirmBtn" class="touch-target px-4 rounded-xl bg-amberc text-white text-xs font-bold">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] px-4 py-2.5 rounded-full bg-espresso text-cream text-xs font-bold shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <!-- Firebase 모듈 (환경 변수 존재 시에만 안전하게 연동, 없으면 즉시 localStorage 모드로 동작) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.__brewFirebase = {
+      ready: false,
+      db: null,
+      auth: null,
+      user: null,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'brewlog-app',
+      async init() {
+        try {
+          if (typeof __firebase_config === 'undefined' || !__firebase_config) return false;
+          const config = JSON.parse(__firebase_config);
+          const app = initializeApp(config);
+          this.auth = getAuth(app);
+          this.db = getFirestore(app);
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(this.auth, __initial_auth_token);
+            this.user = cred.user;
+          } else {
+            const cred = await signInAnonymously(this.auth);
+            this.user = cred.user;
+          }
+          this.ready = Boolean(this.user);
+          return this.ready;
+        } catch (err) {
+          console.warn('Firebase init skipped (localStorage fallback):', err);
+          return false;
+        }
+      },
+      async fetchAll() {
+        if (!this.ready || !this.user) return [];
+        const colRef = collection(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'brews');
+        const snap = await getDocs(colRef);
+        const list = [];
+        snap.forEach(d => list.push(d.data()));
+        return list;
+      },
+      async upsert(record) {
+        if (!this.ready || !this.user) return;
+        const ref = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'brews', record.id);
+        await setDoc(ref, record);
+      },
+      async remove(id) {
+        if (!this.ready || !this.user) return;
+        const ref = doc(this.db, 'artifacts', this.appId, 'users', this.user.uid, 'brews', id);
+        await deleteDoc(ref);
+      }
+    };
+
+    if (typeof window.__onFirebaseModuleReady === 'function') {
+      window.__onFirebaseModuleReady();
+    }
+  </script>
+
+  <!-- 메인 앱 로직 -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'brewlog_records_v1';
+      const DRIPPER_KEY = 'brewlog_custom_drippers_v1';
+
+      const DEFAULT_DRIPPERS = [
+        '하리오 V60',
+        '하리오 V60 네오(Neo)',
+        '오레아 베이비오(Orea BabyO)',
+        '오레아 V3/V4',
+        '오리가미(Origami)',
+        '칼리타 웨이브(Kalita Wave)',
+        '하리오 스위치(Hario Switch)',
+        '에이프릴(April)',
+        '에어로프레스(AeroPress)',
+        '클레버 드리퍼(Clever)',
+        '타임모어 크리스탈 아이(Crystal Eye)',
+        '타임모어 B75',
+        '케멕스(Chemex)',
+        '코노(Kono)',
+        '멜리타(Melitta)',
+        '카페크 플라워(Flower)',
+        'CT62'
+      ];
+
+      const FLAVOR_TAGS = [
+        '산미 또렷', '단맛 폭발', '단맛 여운', '플로럴/하얀꽃', '노란과일/망고',
+        '시트러스', '클린컵', '티 라이크', '묵직/바디감', '쓴맛',
+        '떫음/텁텁함', '고구마/곡물', '연함/싱거움', '과추출'
+      ];
+
+      // 오드2 1/3칸 다이얼 옵션 (1 ~ 11)
+      const ODE2_STEPS = [];
+      for (let i = 1; i <= 10; i++) {
+        ODE2_STEPS.push(`${i}`);
+        ODE2_STEPS.push(`${i}+1`);
+        ODE2_STEPS.push(`${i}+2`);
+      }
+      ODE2_STEPS.push('11');
+
+      // 최초 실행 시 기본 스타터 데이터 4건
+      const STARTER_RECORDS = [
+        {
+          id: 'starter-1',
+          date: '2026-12-30T09:00',
+          beanName: '할로 베리티 G1 워시드 (네오 기준 레시피)',
+          process: '워시드',
+          drinkType: '아이스',
+          isDecaf: false,
+          isFavorite: true,
+          dripper: '하리오 V60 네오(Neo)',
+          regulator: '',
+          filter: '하리오',
+          grinder: '펠로우 오드2',
+          grindSetting: '6',
+          slowFeed: true,
+          redClix: false,
+          waterType: '평창수',
+          waterTemp: 95,
+          doseG: 20,
+          brewWaterG: 180,
+          iceG: 110,
+          bypassG: 0,
+          servingIceG: 0,
+          pours: [
+            { time: '0:00', amount: 40, note: '뜸, 스월링 생략' },
+            { time: '0:35', amount: 60, note: '고운 물줄기' },
+            { time: '0:55', amount: 40, note: '중앙 집중' },
+            { time: '1:15', amount: 40, note: '낮게 마무리' }
+          ],
+          timeMin: 1,
+          timeSec: 45,
+          beverageWeightG: 250,
+          tds: null,
+          rating: 0,
+          tags: ['단맛 여운', '클린컵'],
+          notes: 'TDS 측정 전 기준 레시피. 4-6-4-4 고운 물줄기, 스월링 생략. 완융 후 +30~50g 바이패스 테스트 예정.',
+          nextAdjust: 'TDS 측정 후 온도 96°C 비교'
+        },
+        {
+          id: 'starter-2',
+          date: '2026-12-30T08:40',
+          beanName: '할로 베리티 G1 워시드 (5클릭 과추출)',
+          process: '워시드',
+          drinkType: '아이스',
+          isDecaf: false,
+          isFavorite: false,
+          dripper: '하리오 V60 네오(Neo)',
+          regulator: '',
+          filter: '하리오',
+          grinder: '펠로우 오드2',
+          grindSetting: '5',
+          slowFeed: false,
+          redClix: false,
+          waterType: '평창수',
+          waterTemp: 96,
+          doseG: 20,
+          brewWaterG: 180,
+          iceG: 110,
+          bypassG: 0,
+          servingIceG: 0,
+          pours: [
+            { time: '0:00', amount: 40, note: '뜸' },
+            { time: '0:35', amount: 60, note: '' },
+            { time: '0:55', amount: 40, note: '' },
+            { time: '1:15', amount: 40, note: '' }
+          ],
+          timeMin: 2,
+          timeSec: 5,
+          beverageWeightG: 241,
+          tds: null,
+          rating: 2,
+          tags: ['쓴맛', '과추출'],
+          notes: '실수로 5클릭으로 갈았더니 너무 써져버림. 미분 지연으로 2분 5초, 원두 흡수가 많아 총 용액 241g.',
+          nextAdjust: '분쇄도 6클릭으로 원복'
+        },
+        {
+          id: 'starter-3',
+          date: '2026-12-30T08:15',
+          beanName: '할로 베리티 G1 워시드 (손님용 확정)',
+          process: '워시드',
+          drinkType: '아이스',
+          isDecaf: false,
+          isFavorite: true,
+          dripper: '오레아 베이비오(Orea BabyO)',
+          regulator: '제거',
+          filter: '웨이브',
+          grinder: '펠로우 오드2',
+          grindSetting: '6',
+          slowFeed: false,
+          redClix: false,
+          waterType: '평창수',
+          waterTemp: 95,
+          doseG: 17,
+          brewWaterG: 190,
+          iceG: 80,
+          bypassG: 0,
+          servingIceG: 0,
+          pours: [
+            { time: '0:00', amount: 45, note: '뜸' },
+            { time: '0:40', amount: 55, note: '' },
+            { time: '1:00', amount: 50, note: '' },
+            { time: '1:20', amount: 40, note: '마무리' }
+          ],
+          timeMin: 1,
+          timeSec: 50,
+          beverageWeightG: 236,
+          tds: null,
+          rating: 4.5,
+          tags: ['플로럴/하얀꽃', '산미 또렷', '클린컵'],
+          notes: '80g 전량 완융 냉장 후 큰 각얼음 15~20g 추가. 입문자 손님께도 안정적이고 향미가 선명함.',
+          nextAdjust: ''
+        },
+        {
+          id: 'starter-4',
+          date: '2026-12-30T07:50',
+          beanName: '마운틴 워터 디카페인 (출근·텀블러 확정)',
+          process: '마운틴 워터',
+          drinkType: '아이스(텀블러 분할)',
+          isDecaf: true,
+          isFavorite: true,
+          dripper: '오레아 베이비오(Orea BabyO)',
+          regulator: '제거',
+          filter: '얇은 필터',
+          grinder: '펠로우 오드2',
+          grindSetting: '7',
+          slowFeed: false,
+          redClix: false,
+          waterType: '평창수',
+          waterTemp: 93,
+          doseG: 17,
+          brewWaterG: 150,
+          iceG: 100,
+          bypassG: 40,
+          servingIceG: 45,
+          pours: [
+            { time: '0:00', amount: 30, note: '뜸' },
+            { time: '0:30', amount: 70, note: '메인 주수' },
+            { time: '1:00', amount: 50, note: '낮게 마무리' }
+          ],
+          timeMin: 1,
+          timeSec: 50,
+          beverageWeightG: 300,
+          tds: null,
+          rating: 4,
+          tags: ['노란과일/망고', '산미 또렷', '고구마/곡물'],
+          notes: '180g 얼음 대신 100g 급랭 + 냉장 평창수 40g + 펠로우 텀블러 큰얼음 40~50g. 고구마향 많이 완화, 산미 또렷, 노란색 노트 위주.',
+          nextAdjust: '텀블러 투입 전 255g 기준 TDS 측정'
+        }
+      ];
+
+      // 앱 상태
+      const state = {
+        records: [],
+        customDrippers: [],
+        editingId: null,
+        isFavorite: false,
+        isDecaf: false,
+        drinkType: '아이스',
+        dripper: '하리오 V60 네오(Neo)',
+        regulator: '제거',
+        filter: '하리오',
+        grinder: '펠로우 오드2',
+        odeIdx: ODE2_STEPS.indexOf('6'),
+        slowFeed: false,
+        c40Click: 22,
+        redClix: false,
+        waterType: '평창수',
+        pours: [
+          { time: '0:00', amount: 40, note: '뜸' },
+          { time: '0:35', amount: 60, note: '' },
+          { time: '0:55', amount: 40, note: '' },
+          { time: '1:15', amount: 40, note: '' }
+        ],
+        rating: 0,
+        tags: [],
+        historyFilter: '전체',
+        selectedRecordId: null,
+        // 타이머
+        timerRunning: false,
+        timerStartTs: 0,
+        timerElapsedMs: 0,
+        timerRaf: null,
+        timerSoundOn: true,
+        timerLastStageIdx: -1,
+        timerRecipeTitle: '현재 작성 레시피',
+        timerPours: []
+      };
+
+      const $ = id => document.getElementById(id);
+
+      // 유틸
+      function safeNum(v, fallback = 0) {
+        const n = parseFloat(v);
+        return Number.isFinite(n) ? n : fallback;
+      }
+
+      function parseTimeStr(str) {
+        if (!str || typeof str !== 'string') return 0;
+        const parts = str.trim().split(':');
+        if (parts.length === 2) {
+          return Math.max(0, (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0));
+        }
+        return Math.max(0, parseInt(str, 10) || 0);
+      }
+
+      function formatSec(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function nowLocalInput() {
+        const d = new Date();
+        const off = d.getTimezoneOffset();
+        const local = new Date(d.getTime() - off * 60000);
+        return local.toISOString().slice(0, 16);
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+      }
+
+      // 커스텀 다이얼로그 (alert/confirm 대체)
+      function openDialog({ title, message, showInput = false, placeholder = '', confirmText = '확인' }) {
+        return new Promise(resolve => {
+          $('dialogTitle').textContent = title;
+          $('dialogMessage').textContent = message;
+          $('dialogConfirmBtn').textContent = confirmText;
+          const inp = $('dialogInput');
+          if (showInput) {
+            inp.classList.remove('hidden');
+            inp.value = '';
+            inp.placeholder = placeholder;
+            setTimeout(() => inp.focus(), 50);
+          } else {
+            inp.classList.add('hidden');
+          }
+          $('dialogModal').classList.remove('hidden');
+
+          const cleanup = (val) => {
+            $('dialogModal').classList.add('hidden');
+            $('dialogConfirmBtn').onclick = null;
+            $('dialogCancelBtn').onclick = null;
+            resolve(val);
+          };
+
+          $('dialogConfirmBtn').onclick = () => cleanup(showInput ? inp.value.trim() : true);
+          $('dialogCancelBtn').onclick = () => cleanup(showInput ? null : false);
+        });
+      }
+
+      // 계산 로직
+      function calcEy(beverageWeightG, tds, doseG) {
+        if (!Number.isFinite(beverageWeightG) || !Number.isFinite(tds) || !Number.isFinite(doseG) || doseG <= 0 || tds <= 0 || beverageWeightG <= 0) {
+          return null;
+        }
+        const ey = (beverageWeightG * tds) / doseG;
+        return Number.isFinite(ey) ? ey : null;
+      }
+
+      function getExtractionStatus(tds, ey, isDecaf) {
+        if (tds === null || ey === null) return { label: 'TDS 미측정', cls: 'bg-white border-line text-muted' };
+        const minTds = isDecaf ? 1.05 : 1.25;
+        const maxTds = isDecaf ? 1.18 : 1.35;
+        if (ey < 18.5) return { label: '저추출', cls: 'bg-amberc/10 border-amberc/30 text-amberc' };
+        if (ey > 21.0) return { label: '과추출 주의', cls: 'bg-warn/10 border-warn/30 text-warn' };
+        if (tds > maxTds) return { label: '진함·바이패스 추천', cls: 'bg-amberc/15 border-amberc/40 text-amberc-dark' };
+        if (tds < minTds) return { label: '연함·클린', cls: 'bg-[#F4F8F6] border-sage/30 text-sage' };
+        return { label: '최적 클린컵', cls: 'bg-sage/15 border-sage/40 text-sage' };
+      }
+
+      // 저장소
+      function loadLocal() {
+        try {
+          const d = localStorage.getItem(DRIPPER_KEY);
+          state.customDrippers = d ? JSON.parse(d) : [];
+        } catch { state.customDrippers = []; }
+
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.records = parsed;
+              return;
+            }
+          }
+        } catch { /* ignore */ }
+        state.records = STARTER_RECORDS.slice();
+        saveLocal();
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+          localStorage.setItem(DRIPPER_KEY, JSON.stringify(state.customDrippers));
+        } catch (e) {
+          console.warn('localStorage save failed', e);
+        }
+        $('recordCountBadge').textContent = `${state.records.length}건`;
+      }
+
+      async function syncWithFirebase() {
+        if (!window.__brewFirebase) return;
+        const ok = await window.__brewFirebase.init();
+        if (!ok) {
+          $('syncStatus').textContent = '로컬 저장됨';
+          $('cloudStatusLabel').textContent = '오프라인/로컬 모드';
+          return;
+        }
+        $('syncStatus').textContent = '클라우드 동기화됨';
+        $('cloudStatusLabel').textContent = 'Firestore 연결됨';
+        try {
+          const remote = await window.__brewFirebase.fetchAll();
+          if (remote.length > 0) {
+            const map = new Map();
+            state.records.forEach(r => map.set(r.id, r));
+            remote.forEach(r => map.set(r.id, r));
+            state.records = Array.from(map.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            saveLocal();
+            renderHistory();
+            renderAnalysis();
+          } else {
+            for (const r of state.records) {
+              await window.__brewFirebase.upsert(r);
+            }
+          }
+        } catch (err) {
+          console.warn('Cloud sync error:', err);
+        }
+      }
+
+      window.__onFirebaseModuleReady = syncWithFirebase;
+
+      // 탭 전환
+      function switchTab(tab) {
+        ['record', 'history', 'timer', 'analysis'].forEach(t => {
+          $(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('text-amberc', active);
+          btn.classList.toggle('text-muted', !active);
+        });
+        if (tab === 'history') renderHistory();
+        if (tab === 'analysis') renderAnalysis();
+        if (tab === 'timer') syncTimerFromForm(false);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      // UI 렌더: 드리퍼 드롭다운 & 칩
+      function renderDripperOptions() {
+        const sel = $('dripperSelect');
+        const all = [...DEFAULT_DRIPPERS, ...state.customDrippers.filter(x => !DEFAULT_DRIPPERS.includes(x))];
+        sel.innerHTML = all.map(d => `<option value="${d}">${d}</option>`).join('');
+        sel.value = all.includes(state.dripper) ? state.dripper : all[0];
+
+        document.querySelectorAll('.quick-dripper').forEach(btn => {
+          const active = btn.dataset.dripper === state.dripper;
+          btn.className = `quick-dripper touch-target rounded-xl border text-xs font-bold transition-all ${active ? 'bg-amberc text-white border-amberc shadow-sm' : 'bg-cream/60 text-espresso border-line'}`;
+        });
+
+        $('regulatorBox').classList.toggle('hidden', state.dripper !== '오레아 베이비오(Orea BabyO)');
+        document.querySelectorAll('.reg-chip').forEach(btn => {
+          const active = btn.dataset.reg === state.regulator;
+          btn.className = `reg-chip touch-target rounded-lg border text-xs font-bold ${active ? 'bg-espresso text-white border-espresso' : 'bg-white text-muted border-line'}`;
+        });
+      }
+
+      function renderDrinkAndGrinderUI() {
+        document.querySelectorAll('.drink-chip').forEach(btn => {
+          const active = btn.dataset.drink === state.drinkType;
+          btn.className = `drink-chip touch-target rounded-xl border text-xs font-bold transition-all leading-tight px-1 ${active ? 'bg-amberc text-white border-amberc' : 'bg-cream/60 text-espresso border-line'}`;
+        });
+        $('servingIceBox').classList.toggle('hidden', state.drinkType !== '아이스(텀블러 분할)');
+
+        document.querySelectorAll('.grinder-chip').forEach(btn => {
+          const active = btn.dataset.grinder === state.grinder;
+          const col = btn.dataset.grinder === '직접 입력' ? 'col-span-1 text-[11px] font-semibold' : 'col-span-2 text-xs font-bold';
+          btn.className = `grinder-chip ${col} touch-target rounded-xl border ${active ? 'bg-espresso text-white border-espresso' : 'bg-cream/60 text-espresso border-line'}`;
+        });
+        $('ode2Controls').classList.toggle('hidden', state.grinder !== '펠로우 오드2');
+        $('c40Controls').classList.toggle('hidden', state.grinder !== '코만단테 C40');
+        $('customGrinderControls').classList.toggle('hidden', state.grinder !== '직접 입력');
+
+        $('odeValueDisplay').textContent = ODE2_STEPS[state.odeIdx] || '6';
+        $('c40ValueDisplay').textContent = String(state.c40Click);
+
+        $('slowFeedBtn').className = `touch-target px-3 rounded-xl border text-xs font-bold transition-all ${state.slowFeed ? 'bg-sage text-white border-sage' : 'bg-white text-muted border-line'}`;
+        $('redClixBtn').className = `touch-target px-3 rounded-xl border text-xs font-bold transition-all ${state.redClix ? 'bg-sage text-white border-sage' : 'bg-white text-muted border-line'}`;
+
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+          const active = btn.dataset.filter === state.filter;
+          btn.className = `filter-chip touch-target px-3 rounded-xl border text-xs font-semibold ${active ? 'bg-espresso text-white border-espresso' : 'bg-cream/60 text-muted border-line'}`;
+        });
+
+        document.querySelectorAll('.water-chip').forEach(btn => {
+          const active = btn.dataset.water === state.waterType;
+          btn.className = `water-chip touch-target flex-1 rounded-xl border text-xs font-bold ${active ? 'bg-espresso text-white border-espresso' : 'bg-cream/60 text-muted border-line'}`;
+        });
+        $('waterCustom').classList.toggle('hidden', state.waterType !== '기타');
+
+        // 즐겨찾기 / 디카페인
+        $('favToggleBtn').className = `touch-target w-11 h-11 rounded-xl border flex items-center justify-center transition-colors ${state.isFavorite ? 'border-amberc bg-amberc/10 text-amberc' : 'border-line text-muted'}`;
+        $('favIcon').setAttribute('fill', state.isFavorite ? 'currentColor' : 'none');
+
+        $('decafToggleBtn').textContent = state.isDecaf ? '디카페인 ON' : '일반 원두';
+        $('decafToggleBtn').className = `touch-target px-3 rounded-xl border text-xs font-bold transition-all whitespace-nowrap ${state.isDecaf ? 'bg-sage text-white border-sage' : 'border-line text-muted bg-cream/60'}`;
+        $('targetSpecBadge').textContent = state.isDecaf ? '목표 1.05~1.18%' : '목표 1.25~1.35%';
+      }
+
+      function renderPourSteps() {
+        const list = $('pourStepsList');
+        list.innerHTML = state.pours.map((p, idx) => `
+          <div class="flex items-center gap-1.5 bg-cream/70 border border-line rounded-xl p-1.5">
+            <span class="w-6 text-center text-[11px] font-bold text-amberc shrink-0">${idx + 1}차</span>
+            <input type="text" data-idx="${idx}" data-field="time" value="${p.time}" placeholder="0:00" class="pour-input w-14 touch-target px-2 rounded-lg border border-line bg-white text-xs font-bold text-center tabular" />
+            <input type="number" data-idx="${idx}" data-field="amount" value="${p.amount}" placeholder="g" class="pour-input w-16 touch-target px-2 rounded-lg border border-line bg-white text-xs font-bold text-center tabular" />
+            <input type="text" data-idx="${idx}" data-field="note" value="${p.note || ''}" placeholder="메모" class="pour-input flex-1 min-w-0 touch-target px-2 rounded-lg border border-line bg-white text-xs" />
+            <button type="button" data-del="${idx}" class="pour-del touch-target w-9 rounded-lg text-muted hover:text-warn text-sm font-bold shrink-0">✕</button>
+          </div>
+        `).join('');
+
+        const sum = state.pours.reduce((acc, p) => acc + safeNum(p.amount), 0);
+        $('pourSumLabel').textContent = `합계 ${sum}g`;
+        if ($('syncWaterToggle').checked) {
+          $('brewWaterG').value = sum;
+        }
+        updateCalculations();
+      }
+
+      function renderBeanSuggestions() {
+        const names = Array.from(new Set(state.records.map(r => r.beanName.split(' (')[0].trim()).filter(Boolean))).slice(0, 6);
+        $('beanSuggestions').innerHTML = names.map(n => `
+          <button type="button" data-bean="${n}" class="bean-sug px-2.5 py-1.5 rounded-full bg-cream border border-line text-[11px] font-semibold text-muted whitespace-nowrap">${n}</button>
+        `).join('');
+        document.querySelectorAll('.bean-sug').forEach(btn => {
+          btn.onclick = () => { $('beanName').value = btn.dataset.bean; };
+        });
+      }
+
+      function renderRatingStars() {
+        const row = $('starRatingRow');
+        let html = '';
+        for (let i = 1; i <= 5; i++) {
+          const full = state.rating >= i;
+          const half = !full && state.rating >= i - 0.5;
+          html += `
+            <button type="button" data-star="${i}" class="star-btn touch-target w-10 h-10 rounded-xl border border-line bg-cream/50 flex items-center justify-center relative">
+              <svg class="w-5 h-5 ${full || half ? 'text-amberc' : 'text-line'}" viewBox="0 0 24 24" fill="${full ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+              ${half ? '<span class="absolute bottom-0.5 right-1 text-[9px] font-black text-amberc">.5</span>' : ''}
+            </button>
+          `;
+        }
+        row.innerHTML = html;
+        $('ratingDisplay').textContent = state.rating > 0 ? `${state.rating.toFixed(1)}점` : '미평가';
+        document.querySelectorAll('.star-btn').forEach(btn => {
+          btn.onclick = () => {
+            const v = Number(btn.dataset.star);
+            state.rating = state.rating === v ? v - 0.5 : v;
+            renderRatingStars();
+          };
+        });
+      }
+
+      function renderFlavorTags() {
+        $('flavorTagsWrap').innerHTML = FLAVOR_TAGS.map(t => {
+          const active = state.tags.includes(t);
+          return `<button type="button" data-tag="${t}" class="flavor-tag touch-target px-3 rounded-xl border text-xs font-semibold transition-all ${active ? 'bg-amberc text-white border-amberc' : 'bg-cream/60 text-muted border-line'}">${t}</button>`;
+        }).join('');
+        document.querySelectorAll('.flavor-tag').forEach(btn => {
+          btn.onclick = () => {
+            const t = btn.dataset.tag;
+            if (state.tags.includes(t)) state.tags = state.tags.filter(x => x !== t);
+            else state.tags.push(t);
+            renderFlavorTags();
+          };
+        });
+      }
+
+      // 실시간 TDS / EY% 계산 & 바이패스 시뮬레이터
+      function updateCalculations() {
+        const dose = safeNum($('doseG').value);
+        const brewWater = safeNum($('brewWaterG').value);
+        const ice = safeNum($('iceG').value);
+        const bypass = safeNum($('bypassG').value);
+        const servIce = state.drinkType === '아이스(텀블러 분할)' ? safeNum($('servingIceG').value) : 0;
+        const estWeight = Math.max(0, brewWater - dose * 2 + ice + bypass + servIce);
+
+        const bevRaw = $('beverageWeightG').value.trim();
+        const bevWeight = bevRaw === '' ? estWeight : safeNum(bevRaw);
+        const tdsRaw = $('tdsInput').value.trim();
+        const tds = tdsRaw === '' ? null : safeNum(tdsRaw, null);
+
+        const brewRatio = dose > 0 ? (brewWater / dose).toFixed(1) : '0.0';
+        const totalRatio = dose > 0 ? (bevWeight / dose).toFixed(1) : '0.0';
+        $('ratioDisplay').textContent = `추출 1:${brewRatio} · 총 1:${totalRatio}`;
+
+        const ey = tds !== null ? calcEy(bevWeight, tds, dose) : null;
+        if (ey !== null) {
+          $('eyDisplay').textContent = `${ey.toFixed(2)}%`;
+          $('eyFormulaText').textContent = `(${bevWeight}g × ${tds.toFixed(2)}%) ÷ ${dose}g = ${ey.toFixed(2)}%`;
+        } else {
+          $('eyDisplay').textContent = '—';
+          $('eyFormulaText').textContent = `예상 무게 ${estWeight.toFixed(0)}g · 공식: (최종 무게 × TDS%) ÷ 원두량`;
+        }
+
+        const st = getExtractionStatus(tds, ey, state.isDecaf);
+        $('extractionStatusBadge').textContent = st.label;
+        $('extractionStatusBadge').className = `inline-block text-xs font-bold px-2.5 py-1 rounded-full border ${st.cls}`;
+
+        // 바이패스 시뮬레이터
+        const add = safeNum($('simBypassSlider').value);
+        $('simAddedLabel').textContent = `+${add}g`;
+        const simW = bevWeight + add;
+        $('simWeight').textContent = simW > 0 ? `${simW.toFixed(0)}g` : '—';
+        if (ey !== null && dose > 0 && simW > 0) {
+          const simTdsVal = (ey * dose) / simW;
+          $('simTds').textContent = `${simTdsVal.toFixed(2)}%`;
+        } else {
+          $('simTds').textContent = '—';
+        }
+      }
+
+      // 폼 초기화 / 채우기
+      function resetFormToDefault() {
+        state.editingId = null;
+        $('formModeBadge').textContent = '새 기록 작성';
+        $('cancelEditBtn').classList.add('hidden');
+        $('brewDate').value = nowLocalInput();
+        $('beanName').value = '';
+        $('beanProcess').value = '';
+        state.isFavorite = false;
+        state.isDecaf = false;
+        state.drinkType = '아이스';
+        state.dripper = '하리오 V60 네오(Neo)';
+        state.regulator = '제거';
+        state.filter = '하리오';
+        $('filterCustom').value = '';
+        state.grinder = '펠로우 오드2';
+        state.odeIdx = ODE2_STEPS.indexOf('6');
+        state.slowFeed = false;
+        state.c40Click = 22;
+        state.redClix = false;
+        state.waterType = '평창수';
+        $('waterCustom').value = '';
+        $('waterTemp').value = 95;
+        $('doseG').value = 20;
+        $('brewWaterG').value = 180;
+        $('iceG').value = 110;
+        $('bypassG').value = 0;
+        $('servingIceG').value = 0;
+        state.pours = [
+          { time: '0:00', amount: 40, note: '뜸' },
+          { time: '0:35', amount: 60, note: '' },
+          { time: '0:55', amount: 40, note: '' },
+          { time: '1:15', amount: 40, note: '' }
+        ];
+        $('timeMin').value = 1;
+        $('timeSec').value = 45;
+        $('beverageWeightG').value = '';
+        $('tdsInput').value = '';
+        $('simBypassSlider').value = 0;
+        state.rating = 0;
+        state.tags = [];
+        $('tastingNotes').value = '';
+        $('nextAdjustNote').value = '';
+
+        renderDripperOptions();
+        renderDrinkAndGrinderUI();
+        renderPourSteps();
+        renderRatingStars();
+        renderFlavorTags();
+        renderBeanSuggestions();
+        updateCalculations();
+      }
+
+      function loadRecordIntoForm(rec, asClone = false) {
+        state.editingId = asClone ? null : rec.id;
+        $('formModeBadge').textContent = asClone ? '복제됨 · 새 기록' : '기록 수정 중';
+        $('cancelEditBtn').classList.toggle('hidden', asClone);
+        $('brewDate').value = asClone ? nowLocalInput() : (rec.date || nowLocalInput());
+        $('beanName').value = rec.beanName || '';
+        $('beanProcess').value = rec.process || '';
+        state.isFavorite = Boolean(rec.isFavorite);
+        state.isDecaf = Boolean(rec.isDecaf);
+        state.drinkType = rec.drinkType || '아이스';
+        state.dripper = rec.dripper || '하리오 V60 네오(Neo)';
+        state.regulator = rec.regulator || '제거';
+        state.filter = rec.filter || '';
+        $('filterCustom').value = ['하리오', '오리가미', '웨이브', '아바카', '얇은 필터', '시바리스트', ''].includes(rec.filter) ? '' : rec.filter;
+        state.grinder = ['펠로우 오드2', '코만단테 C40'].includes(rec.grinder) ? rec.grinder : '직접 입력';
+        if (state.grinder === '펠로우 오드2') {
+          const idx = ODE2_STEPS.indexOf(String(rec.grindSetting || '6'));
+          state.odeIdx = idx >= 0 ? idx : ODE2_STEPS.indexOf('6');
+        } else if (state.grinder === '코만단테 C40') {
+          state.c40Click = parseInt(rec.grindSetting, 10) || 22;
+        } else {
+          $('customGrinderName').value = rec.grinder || '';
+          $('customGrinderSetting').value = rec.grindSetting || '';
+        }
+        state.slowFeed = Boolean(rec.slowFeed);
+        state.redClix = Boolean(rec.redClix);
+        if (['평창수', '직수/정수'].includes(rec.waterType)) {
+          state.waterType = rec.waterType;
+          $('waterCustom').value = '';
+        } else {
+          state.waterType = '기타';
+          $('waterCustom').value = rec.waterType || '';
+        }
+        $('waterTemp').value = rec.waterTemp ?? 95;
+        $('doseG').value = rec.doseG ?? 20;
+        $('brewWaterG').value = rec.brewWaterG ?? 180;
+        $('iceG').value = rec.iceG ?? 0;
+        $('bypassG').value = rec.bypassG ?? 0;
+        $('servingIceG').value = rec.servingIceG ?? 0;
+        state.pours = Array.isArray(rec.pours) && rec.pours.length > 0 ? rec.pours.map(p => ({ ...p })) : [{ time: '0:00', amount: rec.brewWaterG || 180, note: '' }];
+        $('timeMin').value = rec.timeMin ?? 1;
+        $('timeSec').value = rec.timeSec ?? 45;
+        $('beverageWeightG').value = rec.beverageWeightG ?? '';
+        $('tdsInput').value = rec.tds ?? '';
+        $('simBypassSlider').value = 0;
+        state.rating = rec.rating || 0;
+        state.tags = Array.isArray(rec.tags) ? [...rec.tags] : [];
+        $('tastingNotes').value = asClone ? '' : (rec.notes || '');
+        $('nextAdjustNote').value = rec.nextAdjust || '';
+
+        renderDripperOptions();
+        renderDrinkAndGrinderUI();
+        renderPourSteps();
+        renderRatingStars();
+        renderFlavorTags();
+        updateCalculations();
+        switchTab('record');
+        showToast(asClone ? '레시피를 복제했어요. 새로 기록해 보세요!' : '수정 모드로 불러왔어요.');
+      }
+
+      // 기록 저장
+      async function saveCurrentRecord() {
+        const beanName = $('beanName').value.trim();
+        if (!beanName) {
+          showToast('원두 이름을 입력해 주세요.');
+          $('beanName').focus();
+          return;
+        }
+        const grinder = state.grinder === '직접 입력' ? ($('customGrinderName').value.trim() || '직접 입력') : state.grinder;
+        const grindSetting = state.grinder === '펠로우 오드2'
+          ? (ODE2_STEPS[state.odeIdx] || '6')
+          : state.grinder === '코만단테 C40'
+            ? String(state.c40Click)
+            : ($('customGrinderSetting').value.trim() || '');
+        const doseG = safeNum($('doseG').value, 20);
+        const brewWaterG = safeNum($('brewWaterG').value, 180);
+        const iceG = safeNum($('iceG').value, 0);
+        const bypassG = safeNum($('bypassG').value, 0);
+        const servingIceG = state.drinkType === '아이스(텀블러 분할)' ? safeNum($('servingIceG').value, 0) : 0;
+        const estWeight = Math.max(0, brewWaterG - doseG * 2 + iceG + bypassG + servingIceG);
+        const bevWeight = $('beverageWeightG').value.trim() === '' ? estWeight : safeNum($('beverageWeightG').value, estWeight);
+        const tds = $('tdsInput').value.trim() === '' ? null : safeNum($('tdsInput').value, null);
+
+        const rec = {
+          id: state.editingId || `brew-${Date.now()}`,
+          date: $('brewDate').value || nowLocalInput(),
+          beanName,
+          process: $('beanProcess').value.trim(),
+          drinkType: state.drinkType,
+          isDecaf: state.isDecaf,
+          isFavorite: state.isFavorite,
+          dripper: state.dripper,
+          regulator: state.dripper === '오레아 베이비오(Orea BabyO)' ? state.regulator : '',
+          filter: $('filterCustom').value.trim() || state.filter,
+          grinder,
+          grindSetting,
+          slowFeed: state.grinder === '펠로우 오드2' ? state.slowFeed : false,
+          redClix: state.grinder === '코만단테 C40' ? state.redClix : false,
+          waterType: state.waterType === '기타' ? ($('waterCustom').value.trim() || '기타') : state.waterType,
+          waterTemp: safeNum($('waterTemp').value, 95),
+          doseG,
+          brewWaterG,
+          iceG,
+          bypassG,
+          servingIceG,
+          pours: state.pours.map(p => ({ time: p.time || '0:00', amount: safeNum(p.amount, 0), note: p.note || '' })),
+          timeMin: Math.max(0, parseInt($('timeMin').value, 10) || 0),
+          timeSec: Math.min(59, Math.max(0, parseInt($('timeSec').value, 10) || 0)),
+          beverageWeightG: bevWeight,
+          tds,
+          rating: state.rating,
+          tags: [...state.tags],
+          notes: $('tastingNotes').value.trim(),
+          nextAdjust: $('nextAdjustNote').value.trim()
+        };
+
+        const idx = state.records.findIndex(r => r.id === rec.id);
+        if (idx >= 0) state.records[idx] = rec;
+        else state.records.unshift(rec);
+
+        saveLocal();
+        if (window.__brewFirebase && window.__brewFirebase.ready) {
+          try { await window.__brewFirebase.upsert(rec); } catch (e) { console.warn(e); }
+        }
+        showToast(idx >= 0 ? '기록이 수정되었습니다.' : '새 기록이 저장되었습니다!');
+        renderBeanSuggestions();
+        state.editingId = null;
+        $('formModeBadge').textContent = '새 기록 작성';
+        $('cancelEditBtn').classList.add('hidden');
+        switchTab('history');
+      }
+
+      // 히스토리 렌더
+      const FILTERS = ['전체', '즐겨찾기', 'V60', 'V60 네오', '오레아 베이비오', '아이스', '핫', '디카페인', 'TDS 측정됨'];
+
+      function renderHistoryFilters() {
+        $('historyFilters').innerHTML = FILTERS.map(f => {
+          const active = state.historyFilter === f;
+          return `<button type="button" data-hfilter="${f}" class="hfilter-chip touch-target px-3 rounded-full border text-xs font-bold whitespace-nowrap ${active ? 'bg-espresso text-white border-espresso' : 'bg-white text-muted border-line'}">${f}</button>`;
+        }).join('');
+        document.querySelectorAll('.hfilter-chip').forEach(btn => {
+          btn.onclick = () => {
+            state.historyFilter = btn.dataset.hfilter;
+            renderHistory();
+          };
+        });
+      }
+
+      function renderHistory() {
+        renderHistoryFilters();
+        const q = $('historySearch').value.trim().toLowerCase();
+        const sort = $('historySort').value;
+
+        let list = state.records.filter(r => {
+          const f = state.historyFilter;
+          if (f === '즐겨찾기' && !r.isFavorite) return false;
+          if (f === 'V60' && r.dripper !== '하리오 V60') return false;
+          if (f === 'V60 네오' && !r.dripper.includes('네오')) return false;
+          if (f === '오레아 베이비오' && !r.dripper.includes('베이비오')) return false;
+          if (f === '아이스' && !String(r.drinkType).includes('아이스')) return false;
+          if (f === '핫' && r.drinkType !== '핫') return false;
+          if (f === '디카페인' && !r.isDecaf) return false;
+          if (f === 'TDS 측정됨' && (r.tds === null || r.tds === undefined)) return false;
+
+          if (q) {
+            const blob = `${r.beanName} ${r.process} ${r.notes} ${(r.tags || []).join(' ')} ${r.dripper}`.toLowerCase();
+            if (!blob.includes(q)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (sort === 'rating') return (b.rating || 0) - (a.rating || 0);
+          if (sort === 'tds') return (b.tds || -1) - (a.tds || -1);
+          if (sort === 'ey') {
+            const ea = calcEy(a.beverageWeightG, a.tds, a.doseG) || -1;
+            const eb = calcEy(b.beverageWeightG, b.tds, b.doseG) || -1;
+            return eb - ea;
+          }
+          return (b.date || '').localeCompare(a.date || '');
+        });
+
+        const wrap = $('historyList');
+        if (list.length === 0) {
+          wrap.innerHTML = `<div class="bg-white border border-line rounded-2xl p-8 text-center text-sm text-muted">조건에 맞는 기록이 없습니다.</div>`;
+          return;
+        }
+
+        wrap.innerHTML = list.map(r => {
+          const ey = r.tds !== null ? calcEy(r.beverageWeightG, r.tds, r.doseG) : null;
+          const timeStr = `${r.timeMin ?? 0}:${String(r.timeSec ?? 0).padStart(2, '0')}`;
+          const dripShort = r.dripper.replace('하리오 ', '').replace('(Neo)', '').replace('(Orea BabyO)', '');
+          const grinderShort = r.grinder === '펠로우 오드2' ? `오드2 ${r.grindSetting}클릭` : r.grinder === '코만단테 C40' ? `C40 ${r.grindSetting}클릭` : `${r.grinder} ${r.grindSetting}`;
+          const tagsHtml = (r.tags || []).slice(0, 3).map(t => `<span class="px-2 py-0.5 rounded-full bg-cream border border-line text-[10px] font-semibold text-muted">${t}</span>`).join('');
+          return `
+            <article data-id="${r.id}" class="history-card bg-white border border-line rounded-2xl p-3.5 shadow-sm active:scale-[0.99] transition-transform cursor-pointer space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 text-[11px] text-muted tabular">
+                    <span>${(r.date || '').slice(0, 10)}</span>
+                    ${r.isDecaf ? '<span class="px-1.5 py-0.5 rounded bg-sage/15 text-sage font-bold text-[10px]">디카페인</span>' : ''}
+                    ${r.isFavorite ? '<span class="text-amberc">★</span>' : ''}
+                  </div>
+                  <h3 class="text-[15px] font-extrabold text-espresso truncate mt-0.5">${r.beanName}</h3>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-bold text-amberc tabular">${r.rating > 0 ? `★ ${r.rating.toFixed(1)}` : '미평가'}</div>
+                  <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-cream text-[10px] font-bold text-muted">${r.drinkType}</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular">
+                <span class="font-semibold text-espresso">${dripShort}</span>
+                <span>·</span><span>${grinderShort}</span>
+                <span>·</span><span>${r.waterTemp}°C</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs tabular">
+                <span class="text-muted">${r.doseG}g / ${r.brewWaterG}g → <strong class="text-espresso">${r.beverageWeightG}g</strong> · ${timeStr}</span>
+                ${r.tds !== null && ey !== null
+                  ? `<span class="px-2 py-0.5 rounded-full bg-sage/12 text-sage font-bold text-[11px]">${r.tds.toFixed(2)}% / ${ey.toFixed(1)}%</span>`
+                  : `<span class="px-2 py-0.5 rounded-full bg-cream text-muted font-semibold text-[11px]">TDS 미측정</span>`
+                }
+              </div>
+              ${tagsHtml ? `<div class="flex flex-wrap gap-1">${tagsHtml}</div>` : ''}
+              ${r.notes ? `<p class="text-xs text-muted line-clamp-2 leading-relaxed">${r.notes}</p>` : ''}
+            </article>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.history-card').forEach(card => {
+          card.onclick = () => openDetailModal(card.dataset.id);
+        });
+      }
+
+      // 상세 바텀 시트
+      function openDetailModal(id) {
+        const r = state.records.find(x => x.id === id);
+        if (!r) return;
+        state.selectedRecordId = id;
+        $('detailDate').textContent = `${(r.date || '').replace('T', ' ')} · ${r.drinkType}${r.isDecaf ? ' · 디카페인' : ''}`;
+        $('detailTitle').textContent = r.beanName;
+
+        const ey = r.tds !== null ? calcEy(r.beverageWeightG, r.tds, r.doseG) : null;
+        const st = getExtractionStatus(r.tds, ey, r.isDecaf);
+        const totalPour = (r.pours || []).reduce((a, p) => a + safeNum(p.amount), 0) || r.brewWaterG || 1;
+        let cum = 0;
+        const poursHtml = (r.pours || []).map((p, i) => {
+          cum += safeNum(p.amount);
+          const pct = Math.min(100, Math.round((cum / totalPour) * 100));
+          return `
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-xs tabular">
+                <span class="font-bold text-espresso">${i + 1}차 (${p.time}) · +${p.amount}g <span class="font-normal text-muted">${p.note || ''}</span></span>
+                <span class="text-muted font-semibold">누적 ${cum}g</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-line overflow-hidden"><div class="h-full bg-amberc rounded-full" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        }).join('');
+
+        $('detailBody').innerHTML = `
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white border border-line rounded-xl p-2.5">
+              <div class="text-[10px] font-semibold text-muted">추출 시간</div>
+              <div class="text-base font-extrabold tabular text-espresso">${r.timeMin}:${String(r.timeSec).padStart(2, '0')}</div>
+            </div>
+            <div class="bg-white border border-line rounded-xl p-2.5">
+              <div class="text-[10px] font-semibold text-muted">TDS</div>
+              <div class="text-base font-extrabold tabular text-amberc">${r.tds !== null ? r.tds.toFixed(2) + '%' : '미측정'}</div>
+            </div>
+            <div class="bg-white border border-line rounded-xl p-2.5">
+              <div class="text-[10px] font-semibold text-muted">수율 (EY%)</div>
+              <div class="text-base font-extrabold tabular text-sage">${ey !== null ? ey.toFixed(2) + '%' : '—'}</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between bg-white border border-line rounded-xl px-3 py-2">
+            <span class="text-xs font-bold text-muted">추출 판독</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+          </div>
+          <div class="bg-white border border-line rounded-xl p-3 space-y-1.5 text-xs">
+            <div class="flex justify-between"><span class="text-muted">드리퍼</span><span class="font-bold text-espresso">${r.dripper}${r.regulator ? ` (레귤레이터: ${r.regulator})` : ''}</span></div>
+            <div class="flex justify-between"><span class="text-muted">그라인더</span><span class="font-bold text-espresso">${r.grinder} ${r.grindSetting}클릭${r.slowFeed ? ' · 슬로우 피딩' : ''}${r.redClix ? ' · Red Clix' : ''}</span></div>
+            <div class="flex justify-between"><span class="text-muted">온도 / 물 / 필터</span><span class="font-bold text-espresso tabular">${r.waterTemp}°C · ${r.waterType || '-'} · ${r.filter || '-'}</span></div>
+            <div class="flex justify-between"><span class="text-muted">레시피</span><span class="font-bold text-espresso tabular">원두 ${r.doseG}g · 추출수 ${r.brewWaterG}g · 얼음 ${r.iceG}g${r.bypassG ? ` · 가수 ${r.bypassG}g` : ''}${r.servingIceG ? ` · 큰얼음 ${r.servingIceG}g` : ''}</span></div>
+            <div class="flex justify-between"><span class="text-muted">최종 음료 무게</span><span class="font-bold text-espresso tabular">${r.beverageWeightG}g</span></div>
+          </div>
+          ${poursHtml ? `<div class="bg-white border border-line rounded-xl p-3 space-y-2"><div class="text-xs font-bold text-espresso">푸어링 타임라인</div>${poursHtml}</div>` : ''}
+          ${(r.tags || []).length ? `<div class="flex flex-wrap gap-1.5">${r.tags.map(t => `<span class="px-2.5 py-1 rounded-full bg-amberc/10 text-amberc text-xs font-bold">${t}</span>`).join('')}</div>` : ''}
+          ${r.notes ? `<div class="bg-white border border-line rounded-xl p-3 space-y-1"><div class="text-xs font-bold text-espresso">맛 후기 / 메모</div><p class="text-xs text-muted leading-relaxed">${r.notes}</p></div>` : ''}
+          ${r.nextAdjust ? `<div class="bg-[#F4F8F6] border border-sage/25 rounded-xl p-3 space-y-1"><div class="text-xs font-bold text-sage">다음 조정 메모</div><p class="text-xs text-espresso">${r.nextAdjust}</p></div>` : ''}
+        `;
+        $('detailModal').classList.remove('hidden');
+      }
+
+      // 타이머
+      function playBeep() {
+        if (!state.timerSoundOn) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.2);
+        } catch { /* ignore */ }
+      }
+
+      function syncTimerFromForm(customTitle) {
+        if (state.timerRunning) return;
+        state.timerRecipeTitle = customTitle || $('beanName').value.trim() || '현재 작성 레시피';
+        state.timerPours = state.pours.map(p => ({ ...p, sec: parseTimeStr(p.time) })).sort((a, b) => a.sec - b.sec);
+        $('timerRecipeTitle').textContent = state.timerRecipeTitle;
+        renderTimerSteps(-1);
+        const total = state.timerPours.reduce((a, p) => a + safeNum(p.amount), 0);
+        $('timerWaterTotal').textContent = `총 ${total}g`;
+      }
+
+      function renderTimerSteps(activeIdx) {
+        let cum = 0;
+        $('timerStepsList').innerHTML = state.timerPours.map((p, idx) => {
+          cum += safeNum(p.amount);
+          const active = idx === activeIdx;
+          return `
+            <div class="flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs tabular ${active ? 'bg-amberc/12 border-amberc text-espresso font-bold' : 'bg-cream/60 border-line text-muted'}">
+              <span>${idx + 1}차 · ${p.time} (+${p.amount}g) ${p.note ? `<em class="not-italic text-[11px]">${p.note}</em>` : ''}</span>
+              <span class="font-bold">누적 ${cum}g</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function tickTimer() {
+        const now = performance.now();
+        const elapsedMs = state.timerElapsedMs + (state.timerRunning ? now - state.timerStartTs : 0);
+        const secTotal = elapsedMs / 1000;
+        const mins = Math.floor(secTotal / 60);
+        const secs = Math.floor(secTotal % 60);
+        const tenths = Math.floor((elapsedMs % 1000) / 100);
+        $('timerDisplay').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+
+        const pours = state.timerPours;
+        const totalWater = pours.reduce((a, p) => a + safeNum(p.amount), 0) || 1;
+        let activeIdx = -1;
+        let cumWater = 0;
+        for (let i = 0; i < pours.length; i++) {
+          if (secTotal >= pours[i].sec) {
+            activeIdx = i;
+            cumWater += safeNum(pours[i].amount);
+          }
+        }
+        if (activeIdx !== state.timerLastStageIdx && activeIdx >= 0 && state.timerRunning) {
+          state.timerLastStageIdx = activeIdx;
+          playBeep();
+        }
+        if (activeIdx >= 0) {
+          const cur = pours[activeIdx];
+          $('timerCurrentStage').textContent = `${activeIdx + 1}차 주수 · +${cur.amount}g (누적 ${cumWater}g)`;
+          const next = pours[activeIdx + 1];
+          if (next) {
+            const rem = Math.max(0, next.sec - secTotal);
+            $('timerNextStage').textContent = `다음 단계(${next.time} · +${next.amount}g)까지 ${rem.toFixed(1)}초`;
+          } else {
+            $('timerNextStage').textContent = '마지막 주수 단계 · 물줄기 방울 전환 시 완료';
+          }
+        }
+        $('timerWaterNow').textContent = `목표 누적 ${cumWater}g`;
+        $('timerProgressBar').style.width = `${Math.min(100, Math.round((cumWater / totalWater) * 100))}%`;
+        renderTimerSteps(activeIdx);
+
+        if (state.timerRunning) {
+          state.timerRaf = requestAnimationFrame(tickTimer);
+        }
+      }
+
+      // 분석 & 차트
+      function renderAnalysis() {
+        const total = state.records.length;
+        $('kpiTotalCount').textContent = `${total}건`;
+
+        const dripCounts = {};
+        state.records.forEach(r => { dripCounts[r.dripper] = (dripCounts[r.dripper] || 0) + 1; });
+        const topDrip = Object.entries(dripCounts).sort((a, b) => b[1] - a[1])[0];
+        $('kpiTopDripper').textContent = topDrip ? topDrip[0].replace('하리오 ', '').replace('(Neo)', '').replace('(Orea BabyO)', '') : '—';
+
+        const measured = state.records.filter(r => r.tds !== null && calcEy(r.beverageWeightG, r.tds, r.doseG) !== null);
+        if (measured.length > 0) {
+          const avgTds = measured.reduce((a, r) => a + r.tds, 0) / measured.length;
+          const avgEy = measured.reduce((a, r) => a + calcEy(r.beverageWeightG, r.tds, r.doseG), 0) / measured.length;
+          $('kpiAvgTds').textContent = `${avgTds.toFixed(2)}%`;
+          $('kpiAvgEy').textContent = `${avgEy.toFixed(1)}%`;
+        } else {
+          $('kpiAvgTds').textContent = '—';
+          $('kpiAvgEy').textContent = '—';
+        }
+
+        // SVG 브루잉 컨트롤 차트 (x: EY 16~24%, y: TDS 0.9~1.7%)
+        const svg = $('brewingChart');
+        const W = 360, H = 230, PL = 42, PR = 16, PT = 16, PB = 32;
+        const xOf = ey => PL + ((Math.max(16, Math.min(24, ey)) - 16) / 8) * (W - PL - PR);
+        const yOf = tds => H - PB - ((Math.max(0.9, Math.min(1.7, tds)) - 0.9) / 0.8) * (H - PT - PB);
+
+        let inner = `
+          <!-- 최적 존: 일반 원두 -->
+          <rect x="${xOf(18.5)}" y="${yOf(1.35)}" width="${xOf(21) - xOf(18.5)}" height="${yOf(1.25) - yOf(1.35)}" fill="#B4693E" fill-opacity="0.14" stroke="#B4693E" stroke-dasharray="3 2" rx="4" />
+          <!-- 최적 존: 디카페인 -->
+          <rect x="${xOf(18.5)}" y="${yOf(1.18)}" width="${xOf(21) - xOf(18.5)}" height="${yOf(1.05) - yOf(1.18)}" fill="#2F6F5E" fill-opacity="0.14" stroke="#2F6F5E" stroke-dasharray="3 2" rx="4" />
+          <!-- 축 -->
+          <line x1="${PL}" y1="${H - PB}" x2="${W - PR}" y2="${H - PB}" stroke="#C9BFB4" />
+          <line x1="${PL}" y1="${PT}" x2="${PL}" y2="${H - PB}" stroke="#C9BFB4" />
+        `;
+        [16, 18, 20, 22, 24].forEach(v => {
+          inner += `<text x="${xOf(v)}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#6E655D">${v}%</text>`;
+        });
+        [1.0, 1.2, 1.4, 1.6].forEach(v => {
+          inner += `<text x="${PL - 6}" y="${yOf(v) + 3}" text-anchor="end" font-size="10" fill="#6E655D">${v.toFixed(1)}</text>`;
+        });
+        inner += `<text x="${(PL + W - PR) / 2}" y="${H - 1}" text-anchor="middle" font-size="10" fill="#6E655D" font-weight="600">EY (%)</text>`;
+
+        measured.forEach((r, idx) => {
+          const ey = calcEy(r.beverageWeightG, r.tds, r.doseG);
+          const color = r.isDecaf ? '#2F6F5E' : '#B4693E';
+          inner += `<circle class="chart-dot cursor-pointer" data-idx="${idx}" cx="${xOf(ey)}" cy="${yOf(r.tds)}" r="6" fill="${color}" stroke="#FFFFFF" stroke-width="2" />`;
+        });
+        if (measured.length === 0) {
+          inner += `<text x="${W / 2 + 10}" y="${H / 2}" text-anchor="middle" font-size="11" fill="#6E655D">TDS를 측정해 기록하면 차트에 점이 찍혀요</text>`;
+        }
+        svg.innerHTML = inner;
+
+        svg.querySelectorAll('.chart-dot').forEach(dot => {
+          dot.onclick = () => {
+            const r = measured[Number(dot.dataset.idx)];
+            const ey = calcEy(r.beverageWeightG, r.tds, r.doseG);
+            const tip = $('chartTooltip');
+            tip.classList.remove('hidden');
+            tip.textContent = `${r.beanName} · TDS ${r.tds.toFixed(2)}% · EY ${ey.toFixed(2)}% (${r.dripper})`;
+          };
+        });
+
+        // 원두별 요약
+        const groups = {};
+        state.records.forEach(r => {
+          const key = r.beanName.split(' (')[0].trim() || r.beanName;
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(r);
+        });
+        $('beanSummaryList').innerHTML = Object.entries(groups).map(([name, arr]) => {
+          const rated = arr.filter(x => x.rating > 0);
+          const maxRate = rated.length ? Math.max(...rated.map(x => x.rating)) : 0;
+          const m = arr.filter(x => x.tds !== null);
+          const avgT = m.length ? (m.reduce((a, x) => a + x.tds, 0) / m.length).toFixed(2) + '%' : '미측정';
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream/70 border border-line text-xs">
+              <div class="min-w-0 pr-2">
+                <div class="font-bold text-espresso truncate">${name}</div>
+                <div class="text-[11px] text-muted tabular">기록 ${arr.length}건 · 평균 TDS ${avgT}</div>
+              </div>
+              <span class="font-bold text-amberc tabular shrink-0">${maxRate > 0 ? `최고 ★ ${maxRate.toFixed(1)}` : '—'}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 백업/복원
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      // 이벤트 바인딩
+      function bindEvents() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.onclick = () => switchTab(btn.dataset.tab);
+        });
+
+        $('cancelEditBtn').onclick = resetFormToDefault;
+        $('favToggleBtn').onclick = () => { state.isFavorite = !state.isFavorite; renderDrinkAndGrinderUI(); };
+        $('decafToggleBtn').onclick = () => { state.isDecaf = !state.isDecaf; renderDrinkAndGrinderUI(); updateCalculations(); };
+
+        document.querySelectorAll('.drink-chip').forEach(btn => {
+          btn.onclick = () => { state.drinkType = btn.dataset.drink; renderDrinkAndGrinderUI(); updateCalculations(); };
+        });
+
+        document.querySelectorAll('.quick-dripper').forEach(btn => {
+          btn.onclick = () => { state.dripper = btn.dataset.dripper; renderDripperOptions(); };
+        });
+        $('dripperSelect').onchange = e => { state.dripper = e.target.value; renderDripperOptions(); };
+        $('addDripperBtn').onclick = async () => {
+          const val = await openDialog({ title: '드리퍼 직접 추가', message: '추가할 드리퍼 이름을 입력해 주세요.', showInput: true, placeholder: '예: 플라스틱 V60 02', confirmText: '추가' });
+          if (val) {
+            if (!state.customDrippers.includes(val) && !DEFAULT_DRIPPERS.includes(val)) state.customDrippers.push(val);
+            state.dripper = val;
+            saveLocal();
+            renderDripperOptions();
+            showToast(`"${val}" 추가됨`);
+          }
+        };
+
+        document.querySelectorAll('.reg-chip').forEach(btn => {
+          btn.onclick = () => { state.regulator = btn.dataset.reg; renderDripperOptions(); };
+        });
+
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+          btn.onclick = () => { state.filter = btn.dataset.filter; $('filterCustom').value = ''; renderDrinkAndGrinderUI(); };
+        });
+
+        document.querySelectorAll('.grinder-chip').forEach(btn => {
+          btn.onclick = () => { state.grinder = btn.dataset.grinder; renderDrinkAndGrinderUI(); };
+        });
+
+        $('odeMinusBtn').onclick = () => { state.odeIdx = Math.max(0, state.odeIdx - 1); renderDrinkAndGrinderUI(); };
+        $('odePlusBtn').onclick = () => { state.odeIdx = Math.min(ODE2_STEPS.length - 1, state.odeIdx + 1); renderDrinkAndGrinderUI(); };
+        $('slowFeedBtn').onclick = () => { state.slowFeed = !state.slowFeed; renderDrinkAndGrinderUI(); };
+
+        $('c40MinusBtn').onclick = () => { state.c40Click = Math.max(1, state.c40Click - 1); renderDrinkAndGrinderUI(); };
+        $('c40PlusBtn').onclick = () => { state.c40Click = Math.min(45, state.c40Click + 1); renderDrinkAndGrinderUI(); };
+        $('redClixBtn').onclick = () => { state.redClix = !state.redClix; renderDrinkAndGrinderUI(); };
+
+        document.querySelectorAll('.water-chip').forEach(btn => {
+          btn.onclick = () => { state.waterType = btn.dataset.water; renderDrinkAndGrinderUI(); };
+        });
+
+        document.querySelectorAll('.temp-quick').forEach(btn => {
+          btn.onclick = () => { $('waterTemp').value = btn.dataset.temp; };
+        });
+        $('tempMinusBtn').onclick = () => { $('waterTemp').value = (safeNum($('waterTemp').value, 95) - 0.5).toFixed(1).replace(/\.0$/, ''); };
+        $('tempPlusBtn').onclick = () => { $('waterTemp').value = (safeNum($('waterTemp').value, 95) + 0.5).toFixed(1).replace(/\.0$/, ''); };
+
+        // 프리셋
+        document.querySelectorAll('.pour-preset').forEach(btn => {
+          btn.onclick = () => {
+            const p = btn.dataset.preset;
+            if (p === '40-60-40-40') state.pours = [{ time: '0:00', amount: 40, note: '뜸' }, { time: '0:35', amount: 60, note: '' }, { time: '0:55', amount: 40, note: '' }, { time: '1:15', amount: 40, note: '' }];
+            if (p === '45-55-50-40') state.pours = [{ time: '0:00', amount: 45, note: '뜸' }, { time: '0:40', amount: 55, note: '' }, { time: '1:00', amount: 50, note: '' }, { time: '1:20', amount: 40, note: '' }];
+            if (p === '30-70-50') state.pours = [{ time: '0:00', amount: 30, note: '뜸' }, { time: '0:30', amount: 70, note: '메인' }, { time: '1:00', amount: 50, note: '마무리' }];
+            if (p === '50-90-60') state.pours = [{ time: '0:00', amount: 50, note: '뜸' }, { time: '0:30', amount: 90, note: '강하게' }, { time: '0:55', amount: 60, note: '마무리' }];
+            renderPourSteps();
+          };
+        });
+
+        $('addPourStepBtn').onclick = () => {
+          state.pours.push({ time: '1:30', amount: 40, note: '' });
+          renderPourSteps();
+        };
+
+        $('pourStepsList').addEventListener('input', e => {
+          if (!e.target.classList.contains('pour-input')) return;
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.pours[idx][field] = field === 'amount' ? safeNum(e.target.value, 0) : e.target.value;
+          const sum = state.pours.reduce((acc, p) => acc + safeNum(p.amount), 0);
+          $('pourSumLabel').textContent = `합계 ${sum}g`;
+          if ($('syncWaterToggle').checked) $('brewWaterG').value = sum;
+          updateCalculations();
+        });
+
+        $('pourStepsList').addEventListener('click', e => {
+          const btn = e.target.closest('.pour-del');
+          if (!btn) return;
+          if (state.pours.length <= 1) return;
+          state.pours.splice(Number(btn.dataset.del), 1);
+          renderPourSteps();
+        });
+
+        ['doseG', 'brewWaterG', 'iceG', 'bypassG', 'servingIceG', 'beverageWeightG', 'tdsInput', 'simBypassSlider'].forEach(id => {
+          $(id).addEventListener('input', updateCalculations);
+        });
+
+        $('autoWeightBtn').onclick = () => {
+          const est = Math.max(0, safeNum($('brewWaterG').value) - safeNum($('doseG').value) * 2 + safeNum($('iceG').value) + safeNum($('bypassG').value) + (state.drinkType === '아이스(텀블러 분할)' ? safeNum($('servingIceG').value) : 0));
+          $('beverageWeightG').value = est.toFixed(0);
+          updateCalculations();
+        };
+
+        $('tdsMinusBtn').onclick = () => {
+          const cur = safeNum($('tdsInput').value, 1.30);
+          $('tdsInput').value = Math.max(0, cur - 0.01).toFixed(2);
+          updateCalculations();
+        };
+        $('tdsPlusBtn').onclick = () => {
+          const cur = safeNum($('tdsInput').value, 1.30);
+          $('tdsInput').value = (cur + 0.01).toFixed(2);
+          updateCalculations();
+        };
+
+        $('applySimBypassBtn').onclick = () => {
+          const add = safeNum($('simBypassSlider').value);
+          if (add <= 0) return;
+          $('bypassG').value = safeNum($('bypassG').value) + add;
+          const bev = $('beverageWeightG').value.trim();
+          if (bev !== '') $('beverageWeightG').value = (safeNum(bev) + add).toFixed(0);
+          $('simBypassSlider').value = 0;
+          updateCalculations();
+          showToast(`가수 +${add}g 적용되었습니다.`);
+        };
+
+        $('clearRatingBtn').onclick = () => { state.rating = 0; renderRatingStars(); };
+        $('goTimerBtn').onclick = () => { syncTimerFromForm(false); switchTab('timer'); };
+        $('saveRecordBtn').onclick = saveCurrentRecord;
+
+        // 히스토리 검색·정렬
+        $('historySearch').addEventListener('input', renderHistory);
+        $('historySort').addEventListener('change', renderHistory);
+
+        // 상세 모달 액션
+        $('closeDetailBtn').onclick = () => $('detailModal').classList.add('hidden');
+        $('detailModal').addEventListener('click', e => { if (e.target === $('detailModal')) $('detailModal').classList.add('hidden'); });
+        $('detailCloneBtn').onclick = () => {
+          const r = state.records.find(x => x.id === state.selectedRecordId);
+          $('detailModal').classList.add('hidden');
+          if (r) loadRecordIntoForm(r, true);
+        };
+        $('detailEditBtn').onclick = () => {
+          const r = state.records.find(x => x.id === state.selectedRecordId);
+          $('detailModal').classList.add('hidden');
+          if (r) loadRecordIntoForm(r, false);
+        };
+        $('detailTimerBtn').onclick = () => {
+          const r = state.records.find(x => x.id === state.selectedRecordId);
+          $('detailModal').classList.add('hidden');
+          if (r) {
+            state.pours = (r.pours || []).map(p => ({ ...p }));
+            syncTimerFromForm(r.beanName);
+            switchTab('timer');
+          }
+        };
+        $('detailDeleteBtn').onclick = async () => {
+          const ok = await openDialog({ title: '기록 삭제', message: '이 커피 기록을 정말 삭제할까요? 삭제 후에는 되돌릴 수 없습니다.', confirmText: '삭제' });
+          if (!ok) return;
+          const id = state.selectedRecordId;
+          state.records = state.records.filter(x => x.id !== id);
+          saveLocal();
+          if (window.__brewFirebase && window.__brewFirebase.ready) {
+            try { await window.__brewFirebase.remove(id); } catch (e) { console.warn(e); }
+          }
+          $('detailModal').classList.add('hidden');
+          renderHistory();
+          showToast('기록이 삭제되었습니다.');
+        };
+
+        // 타이머 액션
+        $('timerSoundBtn').onclick = () => {
+          state.timerSoundOn = !state.timerSoundOn;
+          $('timerSoundBtn').textContent = state.timerSoundOn ? '알림음 ON' : '알림음 OFF';
+        };
+        $('timerStartPauseBtn').onclick = () => {
+          if (state.timerRunning) {
+            state.timerRunning = false;
+            state.timerElapsedMs += performance.now() - state.timerStartTs;
+            cancelAnimationFrame(state.timerRaf);
+            $('timerStartPauseBtn').textContent = '계속';
+          } else {
+            state.timerRunning = true;
+            state.timerStartTs = performance.now();
+            $('timerStartPauseBtn').textContent = '일시정지';
+            tickTimer();
+          }
+        };
+        $('timerResetBtn').onclick = () => {
+          state.timerRunning = false;
+          state.timerElapsedMs = 0;
+          state.timerLastStageIdx = -1;
+          cancelAnimationFrame(state.timerRaf);
+          $('timerStartPauseBtn').textContent = '시작';
+          $('timerDisplay').textContent = '00:00.0';
+          $('timerCurrentStage').textContent = '준비됨 · 시작 버튼을 눌러주세요';
+          $('timerNextStage').textContent = '다음 단계 대기 중';
+          $('timerWaterNow').textContent = '목표 누적 0g';
+          $('timerProgressBar').style.width = '0%';
+          renderTimerSteps(-1);
+        };
+        $('timerApplyToRecordBtn').onclick = () => {
+          const ms = state.timerElapsedMs + (state.timerRunning ? performance.now() - state.timerStartTs : 0);
+          const totalSec = Math.round(ms / 1000);
+          $('timeMin').value = Math.floor(totalSec / 60);
+          $('timeSec').value = totalSec % 60;
+          if (state.timerRunning) $('timerStartPauseBtn').click();
+          switchTab('record');
+          showToast(`추출 시간 ${formatSec(totalSec)} 기록됨!`);
+        };
+
+        // 백업/복원
+        $('exportJsonBtn').onclick = () => {
+          downloadFile(`brewlog-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state.records, null, 2), 'application/json');
+          showToast('JSON 백업 파일이 다운로드되었습니다.');
+        };
+        $('importJsonInput').onchange = e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (Array.isArray(data)) {
+                state.records = data;
+                saveLocal();
+                renderAnalysis();
+                renderHistory();
+                showToast(`${data.length}건 복원 완료!`);
+              }
+            } catch {
+              showToast('올바른 JSON 파일이 아닙니다.');
+            }
+          };
+          reader.readAsText(file);
+        };
+        $('exportCsvBtn').onclick = () => {
+          const header = ['날짜', '원두명', '공법', '음용방식', '디카페인', '드리퍼', '레귤레이터', '그라인더', '분쇄도', '온도(C)', '원두(g)', '추출수(g)', '얼음(g)', '가수(g)', '최종무게(g)', '추출시간', 'TDS(%)', '수율EY(%)', '별점', '태그', '메모'];
+          const rows = state.records.map(r => {
+            const ey = r.tds !== null ? calcEy(r.beverageWeightG, r.tds, r.doseG) : null;
+            return [
+              r.date, r.beanName, r.process, r.drinkType, r.isDecaf ? 'Y' : 'N', r.dripper, r.regulator,
+              r.grinder, r.grindSetting, r.waterTemp, r.doseG, r.brewWaterG, r.iceG, r.bypassG, r.beverageWeightG,
+              `${r.timeMin}:${String(r.timeSec).padStart(2, '0')}`, r.tds ?? '', ey ? ey.toFixed(2) : '', r.rating || '',
+              (r.tags || []).join('/'), (r.notes || '').replace(/"/g, '""')
+            ].map(v => `"${v}"`).join(',');
+          });
+          downloadFile(`brewlog-${new Date().toISOString().slice(0, 10)}.csv`, '\uFEFF' + [header.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8;');
+          showToast('CSV 파일이 다운로드되었습니다.');
+        };
+        $('resetDataBtn').onclick = async () => {
+          const ok = await openDialog({ title: '기본 데이터 복구', message: '4개의 기본 스타터 기록으로 초기화할까요? 기존 기록은 덮어씌워집니다.', confirmText: '복구' });
+          if (!ok) return;
+          state.records = STARTER_RECORDS.slice();
+          saveLocal();
+          renderAnalysis();
+          renderHistory();
+          showToast('기본 데이터 4건을 복구했습니다.');
+        };
+      }
+
+      // 초기 구동
+      loadLocal();
+      bindEvents();
+      resetFormToDefault();
+      $('recordCountBadge').textContent = `${state.records.length}건`;
+      if (window.__brewFirebase) syncWithFirebase();
+    })();
+  </script>
+</body>
+</html>
